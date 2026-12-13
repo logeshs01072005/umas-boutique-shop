@@ -1,11 +1,26 @@
 @import "tailwindcss";
 
+:root {
+  --uma-burgundy: #6d1d3a;
+  --uma-burgundy-dark: #4f1229;
+  --uma-wine: #862649;
+  --uma-cream: #fffbf7;
+  --uma-cream-alt: #f8f1ea;
+  --uma-blush: #fdf2f4;
+  --uma-blush-deep: #f8dce3;
+  --uma-gold: #c9a24d;
+  --uma-gold-light: #e7cf93;
+  --uma-ink: #23181c;
+  --uma-muted: #6b5860;
+}
+
 body {
   margin: 0;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
-  background-color: #fafaf9;
-  color: #1c1917;
+  background-color: #fffbf7;
+  color: #23181c;
+  overflow-x: hidden;
 }
 
 h1,
@@ -13,7 +28,7 @@ h2,
 h3,
 h4,
 .font-serif {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
 }
 
 /* Custom Clean Scrollbars */
@@ -23,16 +38,24 @@ h4,
 }
 
 ::-webkit-scrollbar-track {
-  background: #f5f5f4;
+  background: #f8f1ea;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d6d3d1;
+  background: #d9c5cb;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a8a29e;
+  background: #6d1d3a;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Ensure customer-facing (light bg) inputs always have readable dark text */
@@ -43,13 +66,16 @@ h4,
 .bg-stone-50 textarea,
 .bg-stone-50 select,
 .bg-amber-50 input,
-.bg-amber-50 textarea {
-  color: #1c1917;
+.bg-amber-50 textarea,
+.bg-\[\#FFFBF7\] input,
+.bg-\[\#FFFBF7\] textarea,
+.bg-\[\#FFFBF7\] select {
+  color: #23181c;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #78716c;
+  color: #8c7880;
 }
 
 /* Dark mode inputs and text contrast */
@@ -69,19 +95,6 @@ textarea::placeholder {
   color: #a8a29e;
 }
 
-/* Admin panel text contrast overrides */
-.text-stone-100 {
-  color: #f5f5f4 !important;
-}
-
-.text-stone-200 {
-  color: #e7e5e4 !important;
-}
-
-.text-stone-300 {
-  color: #d6d3d1 !important;
-}
-
 /* Mobile responsive scrolling and table overflow */
 .mobile-scroll-x {
   overflow-x: auto;
@@ -97,11 +110,21 @@ textarea::placeholder {
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 /* Touch and tap feedback */
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Subtle luxury floral radial texture */
+.boutique-floral-bg {
+  background-color: #fffbf7;
+  background-image:
+    radial-gradient(circle at 12% 20%, rgba(248, 220, 227, 0.55) 0%, transparent 45%),
+    radial-gradient(circle at 88% 15%, rgba(201, 162, 77, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 80% 85%, rgba(109, 29, 58, 0.06) 0%, transparent 45%);
 }
 
 /* High contrast print adjustments for shipping bills and invoices */
@@ -141,7 +164,7 @@ html {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: #10b981 #f5f5f4;
+  scrollbar-color: #6d1d3a #fdf2f4;
 }
 
 .quick-faq-scroll::-webkit-scrollbar {
@@ -149,20 +172,20 @@ html {
 }
 
 .quick-faq-scroll::-webkit-scrollbar-track {
-  background: #f5f5f4;
+  background: #fdf2f4;
   border-radius: 9999px;
 }
 
 .quick-faq-scroll::-webkit-scrollbar-thumb {
-  background: #10b981;
+  background: #6d1d3a;
   border-radius: 9999px;
 }
 
 .quick-faq-scroll::-webkit-scrollbar-thumb:hover {
-  background: #059669;
+  background: #4f1229;
 }
 
-/* Diwali Festival Animations */
+/* Subtle luxury animations */
 @keyframes spinSlow {
   from {
     transform: rotate(0deg);
@@ -176,55 +199,15 @@ html {
   animation: spinSlow 40s linear infinite;
 }
 
-@keyframes diwaliPulse {
+@keyframes floatGentle {
   0%, 100% {
-    box-shadow: 0 0 15px rgba(245, 158, 11, 0.3), inset 0 0 10px rgba(251, 191, 36, 0.2);
+    transform: translateY(0px);
   }
   50% {
-    box-shadow: 0 0 35px rgba(245, 158, 11, 0.6), inset 0 0 20px rgba(251, 191, 36, 0.4);
+    transform: translateY(-6px);
   }
 }
 
-.diwali-card-glow {
-  animation: diwaliPulse 3s ease-in-out infinite;
-}
-
-@keyframes diwalishine {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 200% 50%;
-  }
-}
-
-.diwali-shimmer {
-  background-size: 200% 200%;
-  animation: diwalishine 4s linear infinite;
-}
-
-@keyframes swayLeft {
-  0%, 100% {
-    transform: rotate(-5deg);
-  }
-  50% {
-    transform: rotate(6deg);
-  }
-}
-
-.animate-sway-left {
-  animation: swayLeft 4.2s ease-in-out infinite;
-}
-
-@keyframes swayRight {
-  0%, 100% {
-    transform: rotate(5deg);
-  }
-  50% {
-    transform: rotate(-6deg);
-  }
-}
-
-.animate-sway-right {
-  animation: swayRight 4.8s ease-in-out infinite;
+.animate-float-gentle {
+  animation: floatGentle 5s ease-in-out infinite;
 }

@@ -56,6 +56,12 @@ const userSchema = new mongoose.Schema({
       is_default: { type: Boolean, default: false },
     },
   ],
+  wishlist: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+    },
+  ],
   reset_password_token: {
     type: String,
     default: null,

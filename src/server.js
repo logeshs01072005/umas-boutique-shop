@@ -12,11 +12,12 @@ const ordersRoutes = require("./routes/orders.routes");
 const paymentRoutes = require("./routes/payment.routes");
 const adminRoutes = require("./routes/admin.routes");
 const uploadRoutes = require("./routes/upload.routes");
-const bannersRoutes = require("./routes/banners.routes");
 const settingsRoutes = require("./routes/settings.routes");
 const returnsRoutes = require("./routes/returns.routes");
 const reviewsRoutes = require("./routes/reviews.routes");
 const notificationsRoutes = require("./routes/notifications.routes");
+const wishlistRoutes = require("./routes/wishlist.routes");
+const inquiriesRoutes = require("./routes/inquiries.routes");
 
 const compression = require("compression");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
@@ -136,11 +137,12 @@ app.use("/api/orders", ordersRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/upload", uploadRoutes);
-app.use("/api/banners", bannersRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/returns", returnsRoutes);
 app.use("/api/reviews", reviewsRoutes);
 app.use("/api/notifications", notificationsRoutes);
+app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/inquiries", inquiriesRoutes);
 
 // SPA routing fallback for React Frontend (Always serve index.html with no-cache headers)
 app.get("*", (req, res, next) => {

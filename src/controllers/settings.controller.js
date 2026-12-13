@@ -50,13 +50,13 @@ async function updatePaymentSettings(req, res, next) {
 }
 
 const DEFAULT_PROMO_SETTINGS = {
-  tickerText: "🔥 GRAND FESTIVE & SEASONAL LAUNCH | FLAT 20% OFF ON ALL SAREES & TOPS",
+  tickerText: "✨ FREE SHIPPING ACROSS INDIA • 100% SECURE PAYMENTS • EASY 7-DAY RETURNS • FLAT 20% OFF CODE: UMA20",
   couponCode: "UMA20",
-  heroTag: "NEW SEASON LAUNCH 2026",
-  heroTitle: "Elegance Woven in Every Thread",
-  heroSubtitle: "Discover our latest Ajio-style curated collection of Kanjeevaram Silks, Organza Sarees, Designer Tops, and Royal Lehengas.",
-  heroImageUrl: "",
-  seasonName: "Festive Season",
+  heroTag: "EXCLUSIVE BOUTIQUE COLLECTION",
+  heroTitle: "Style That Feels Like You",
+  heroSubtitle: "Discover timeless elegance with our exclusive collection.",
+  heroImageUrl: "/images/hero-boutique.jpg",
+  seasonName: "Signature Boutique Collection",
 };
 
 async function getPromoSettings(req, res, next) {
@@ -94,13 +94,13 @@ async function getActiveTheme(req, res, next) {
   try {
     let settingDoc = await Setting.findOne({ key: "active_theme" });
     if (!settingDoc) {
-      settingDoc = await Setting.create({ key: "active_theme", value: { theme: "christmas" } });
+      settingDoc = await Setting.create({ key: "active_theme", value: { theme: "boutique" } });
     }
     let current = settingDoc.value?.theme;
-    if (!current || current === "summer" || current === "diwali") {
-      settingDoc.value = { theme: "christmas" };
+    if (!current || current === "diwali") {
+      settingDoc.value = { theme: "boutique" };
       await settingDoc.save();
-      current = "christmas";
+      current = "boutique";
     }
     res.json({ activeTheme: current });
   } catch (err) {
