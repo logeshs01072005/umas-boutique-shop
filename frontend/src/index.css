@@ -78,42 +78,11 @@ textarea::placeholder {
   color: #8c7880;
 }
 
-/* Dark mode inputs and text contrast */
-.bg-stone-900 input,
-.bg-stone-900 textarea,
-.bg-stone-900 select,
-.bg-stone-800 input,
-.bg-stone-800 textarea,
-.bg-stone-800 select {
-  color: #f5f5f4;
-}
-
-.bg-stone-900 input::placeholder,
-.bg-stone-800 input::placeholder,
-.bg-stone-900 textarea::placeholder,
-.bg-stone-800 textarea::placeholder {
-  color: #a8a29e;
-}
-
-/* Mobile responsive scrolling and table overflow */
-.mobile-scroll-x {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-}
-
-.mobile-scroll-y {
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-}
-
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
 }
 
-/* Touch and tap feedback */
 * {
   -webkit-tap-highlight-color: transparent;
 }
@@ -183,31 +152,4 @@ html {
 
 .quick-faq-scroll::-webkit-scrollbar-thumb:hover {
   background: #4f1229;
-}
-
-/* Subtle luxury animations */
-@keyframes spinSlow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-spin-slow {
-  animation: spinSlow 40s linear infinite;
-}
-
-@keyframes floatGentle {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-.animate-float-gentle {
-  animation: floatGentle 5s ease-in-out infinite;
 }

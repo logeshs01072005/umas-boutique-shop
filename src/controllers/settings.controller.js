@@ -97,7 +97,7 @@ async function getActiveTheme(req, res, next) {
       settingDoc = await Setting.create({ key: "active_theme", value: { theme: "boutique" } });
     }
     let current = settingDoc.value?.theme;
-    if (!current || current === "diwali") {
+    if (!current || current === "diwali" || current === "christmas") {
       settingDoc.value = { theme: "boutique" };
       await settingDoc.save();
       current = "boutique";
@@ -114,10 +114,11 @@ async function updateActiveTheme(req, res, next) {
     if (!theme) {
       return res.status(400).json({ error: "Theme string is required." });
     }
+    const safeTheme = theme === "christmas" || theme === "diwali" ? "boutique" : theme;
 
     const settingDoc = await Setting.findOneAndUpdate(
       { key: "active_theme" },
-      { value: { theme }, updated_at: Date.now() },
+      { value: { theme: safeTheme }, updated_at: Date.now() },
       { new: true, upsert: true }
     );
 

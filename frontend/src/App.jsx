@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import {
   ShoppingBag, User, X, Plus, Minus, Trash2,
   ArrowRight, Lock, Edit2, Upload, AlertCircle, Star,
@@ -7,15 +7,13 @@ import {
   Bell, Sparkles, CheckCircle, Printer, Download,
   Ruler, MessageSquare, Check, Search, Heart, Eye, EyeOff, Gift
 } from "lucide-react";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import ImageCropModal from "./components/ImageCropModal";
 import { ProductArt, RatingStars, QuickViewModal } from "./components/ProductComponents";
 import { Toast, Nav, MobileBottomNav, Footer } from "./components/StorefrontLayout";
 import HomeView from "./components/HomeView";
 import { ShopView, SearchResultsView, WishlistView, OrderTrackingPage, AboutView, ContactView } from "./components/ShopAndPages";
 import WhatsAppSupportWidget from "./components/WhatsAppBotWidget";
-import AdminDashboard from "./components/AdminDashboard";
+const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 import {
   API_BASE, WHATSAPP_NUMBER, SIZE_GUIDE_CM, DEFAULT_CATEGORIES, SEASONAL_THEMES,
   inr, formatDateTime, discountPct, getImageUrl, calculateEstimatedDelivery,
@@ -83,18 +81,24 @@ function SizeGuideModal({ onClose, activeSize }) {
 function SpecRow({ label, value }) {
   const isMissing = !value || value === "Not specified" || value === "";
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between py-2.5 px-3 rounded-lg border border-stone-200/60 bg-white hover:bg-stone-50/80 transition-colors">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+    <div
+      style={{ borderColor: "var(--theme-border, #EAD7DD)" }}
+      className="flex flex-col sm:flex-row sm:items-center justify-between py-2.5 px-3.5 rounded-xl border bg-[#FFFBF7] hover:bg-[var(--theme-surface)] transition-colors"
+    >
+      <span
+        style={{ color: "var(--theme-primary, #6D1D3A)" }}
+        className="text-[11px] font-bold uppercase tracking-wider"
+      >
         {label}
       </span>
-      <span className={`text-xs font-medium mt-0.5 sm:mt-0 sm:text-right ${isMissing ? "text-stone-400 italic" : "text-stone-900"}`}>
-        {isMissing ? "Not specified" : value}
+      <span className={`text-xs font-semibold mt-0.5 sm:mt-0 sm:text-right ${isMissing ? "text-[#8C7880] italic" : "text-[#23181C]"}`}>
+        {isMissing ? "Standard Boutique Finish" : value}
       </span>
     </div>
   );
 }
 
-function ProductDetailView({ product, addToCart, setView, currentUser, isWishlisted = false, onToggleWishlist }) {
+function ProductDetailView({ product, addToCart, setView, currentUser, isWishlisted = false, onToggleWishlist, onZoomImage }) {
   const [size, setSize] = useState(product.sizes && product.sizes[0] ? product.sizes[0] : "Free Size");
   const [qty, setQty] = useState(1);
   const [reviews, setReviews] = useState([]);
@@ -105,6 +109,7 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
   const [productInfoTab, setProductInfoTab] = useState("all");
 
   const pct = discountPct(product.price, product.mrp);
+  const savings = Number(product.mrp) > Number(product.price) ? Number(product.mrp) - Number(product.price) : 0;
   const delivery = calculateEstimatedDelivery();
   const isOutOfStock = product.status === "Out of Stock" || product.stock <= 0 || product.status === "Unavailable";
 
@@ -143,64 +148,154 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
   }, [reviews]);
 
   return (
-    <div className="bg-stone-50 min-h-[70vh] py-10 px-6">
-      <div className="max-w-5xl mx-auto">
-        <button onClick={() => setView("shop")} className="text-xs tracking-widest uppercase text-stone-500 hover:text-amber-700 mb-6 inline-block">
-          ← Back to Shop
-        </button>
-        <div className="grid md:grid-cols-2 gap-10">
-          <ProductArt category={product.category} tag={product.tag} status={product.status} imageUrl={product.imageUrl} size="h-[420px]" />
-          <div>
-            <div className="text-[11px] tracking-widest uppercase text-stone-500 mb-1">{product.category}</div>
-            <h1 className="font-serif text-3xl text-stone-900 mb-2">{product.name}</h1>
-            <div className="mb-4">
-              <RatingStars rating={product.avgRating || 0} numReviews={product.numReviews || 0} size={16} />
+    <div style={{ backgroundColor: "var(--theme-page-bg, #FFFBF7)" }} className="min-h-[75vh] py-8 sm:py-10 px-4 sm:px-6 transition-colors">
+      <div className="max-w-6xl mx-auto">
+        {/* Clean Breadcrumb Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-2 text-xs text-[#6B5860]">
+            <button onClick={() => setView("home")} className="hover:underline font-medium">Home</button>
+            <span>/</span>
+            <button onClick={() => setView("shop")} className="hover:underline font-medium">Shop</button>
+            <span>/</span>
+            <span style={{ color: "var(--theme-primary, #6D1D3A)" }} className="font-bold truncate max-w-[200px] sm:max-w-xs">
+              {product.name}
+            </span>
+          </div>
+          <button
+            onClick={() => setView("shop")}
+            style={{ color: "var(--theme-primary, #6D1D3A)", borderColor: "var(--theme-border, #EAD7DD)" }}
+            className="text-xs font-bold uppercase tracking-wider bg-white border px-4 py-1.5 rounded-full hover:bg-[var(--theme-surface)] transition-colors"
+          >
+            ← Back to Shop
+          </button>
+        </div>
+
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Left: Interactive Zoomable Studio Image */}
+          <div className="lg:col-span-5 space-y-3">
+            <div
+              onClick={() => product.imageUrl && onZoomImage?.(product.imageUrl)}
+              style={{ borderColor: "var(--theme-border, #EAD7DD)" }}
+              className="relative rounded-3xl overflow-hidden border shadow-lg cursor-zoom-in group bg-white p-2"
+            >
+              <ProductArt
+                category={product.category}
+                tag={product.tag}
+                status={product.status}
+                imageUrl={product.imageUrl}
+                size="h-[400px] sm:h-[480px]"
+                discountPercent={pct}
+              />
+              {product.imageUrl && (
+                <span className="absolute bottom-5 right-5 bg-white/95 text-[#23181C] border border-[#EAD7DD] text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5">
+                  <Search size={12} /> Tap to Zoom
+                </span>
+              )}
             </div>
 
-            {/* 4. Product Selling Price clearly in ₹ */}
-            <div className="bg-stone-100/80 border border-stone-200/90 rounded-xl p-3.5 mb-4 flex items-center justify-between">
+            {/* Trust Micro-Cards under Photo */}
+            <div className="grid grid-cols-3 gap-2 text-[11px] text-center">
+              <div style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", borderColor: "var(--theme-border, #EAD7DD)" }} className="border rounded-xl p-2.5">
+                <ShieldCheck size={15} style={{ color: "var(--theme-primary)" }} className="mx-auto mb-1" />
+                <span className="font-semibold text-[#23181C] block">100% Authentic</span>
+              </div>
+              <div style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", borderColor: "var(--theme-border, #EAD7DD)" }} className="border rounded-xl p-2.5">
+                <Truck size={15} style={{ color: "var(--theme-primary)" }} className="mx-auto mb-1" />
+                <span className="font-semibold text-[#23181C] block">Free Pan-India</span>
+              </div>
+              <div style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", borderColor: "var(--theme-border, #EAD7DD)" }} className="border rounded-xl p-2.5">
+                <RotateCcw size={15} style={{ color: "var(--theme-primary)" }} className="mx-auto mb-1" />
+                <span className="font-semibold text-[#23181C] block">7-Day Returns</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Purchase & Detailed Product Summary */}
+          <div className="lg:col-span-7 bg-white border rounded-3xl p-6 sm:p-8 shadow-sm space-y-5" style={{ borderColor: "var(--theme-border, #EAD7DD)" }}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", color: "var(--theme-primary, #6D1D3A)" }}
+                className="text-[11px] tracking-[0.2em] uppercase font-bold px-3.5 py-1 rounded-full"
+              >
+                {product.category}
+              </span>
+              <span className={`text-[11px] font-bold px-3 py-1 rounded-full ${isOutOfStock ? "bg-rose-100 text-rose-800" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`}>
+                {isOutOfStock ? "Out of Stock" : `In Stock • Dispatch in ${delivery.timeframe}`}
+              </span>
+            </div>
+
+            <div>
+              <h1 style={{ color: "var(--theme-primary-dark, #4F1229)" }} className="font-serif text-3xl sm:text-4xl font-bold leading-tight">
+                {product.name}
+              </h1>
+              <div className="mt-2.5 flex items-center gap-3">
+                <RatingStars rating={product.avgRating || 4.8} numReviews={product.numReviews || 12} size={15} />
+                <span className="text-xs text-[#6B5860]">• Verified Boutique Craftsmanship</span>
+              </div>
+            </div>
+
+            {/* Price & Instant Savings Card */}
+            <div
+              style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", borderColor: "var(--theme-border, #EAD7DD)" }}
+              className="border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3"
+            >
               <div>
-                <span className="text-[10px] uppercase tracking-wider font-bold text-stone-500 block">
-                  Product Selling Price
-                </span>
-                <div className="flex items-baseline gap-2.5 mt-0.5">
-                  <span className="text-2xl sm:text-3xl text-stone-950 font-serif font-bold text-amber-800">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-[#6B5860] block">Boutique Price (Inclusive of All Taxes)</span>
+                <div className="flex items-baseline gap-3 mt-0.5">
+                  <span style={{ color: "var(--theme-primary-dark, #4F1229)" }} className="text-3xl font-serif font-extrabold">
                     {inr(product.price)}
                   </span>
-                  {pct > 0 && <span className="text-stone-400 text-sm line-through font-normal">{inr(product.mrp)}</span>}
+                  {pct > 0 && <span className="text-[#8C7880] text-sm line-through">{inr(product.mrp)}</span>}
                 </div>
               </div>
               {pct > 0 && (
                 <div className="text-right">
-                  <span className="bg-rose-100 text-rose-800 text-xs font-bold px-3 py-1 rounded-full border border-rose-200 inline-block">
-                    {pct}% OFF
+                  <span className="bg-emerald-600 text-white text-xs font-extrabold px-3 py-1 rounded-full inline-block shadow-2xs">
+                    SAVE {inr(savings)} ({pct}% OFF)
                   </span>
                 </div>
               )}
             </div>
 
-            <p className="text-stone-600 text-xs sm:text-sm leading-relaxed mb-5">
+            {/* Key Quick Specs Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              {[
+                ["Fabric", product.fabric || "Pure Heritage Blend"],
+                ["Color", product.color || "Signature Shade"],
+                ["Occasion", product.occasion || "Festive & Casual"],
+                ["Fit", product.fit || "Tailored Comfort"],
+              ].map(([k, v]) => (
+                <div key={k} className="bg-[#FFFBF7] border border-[#EAD7DD] rounded-xl p-2.5">
+                  <div className="text-[10px] uppercase tracking-wider text-[#6B5860] font-bold">{k}</div>
+                  <div className="font-semibold text-[#23181C] truncate mt-0.5" title={v}>{v}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Short Narrative Intro */}
+            <p className="text-[#4A383F] text-sm leading-relaxed">
               {product.desc || product.description || "Discover this exquisite boutique design, handpicked for exceptional finish and celebration styling."}
             </p>
 
             {/* Estimated Delivery Information Box */}
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-md p-4 mb-6">
-              <div className="flex items-center gap-2 text-amber-900 font-medium text-xs uppercase tracking-wider mb-1">
-                <Truck size={16} className="text-amber-700" /> Estimated Delivery Information
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs uppercase tracking-wider mb-1">
+                <Truck size={15} /> Estimated Express Delivery
               </div>
-              <div className="text-stone-800 text-sm font-medium">
-                Expected by <span className="text-amber-800 font-bold">{delivery.weekday}, {delivery.dateStr}</span>
+              <div className="text-[#23181C] text-sm font-medium">
+                Arriving by <span className="text-emerald-800 font-bold">{delivery.weekday}, {delivery.dateStr}</span>
               </div>
-              <div className="text-stone-500 text-xs mt-0.5">Standard Dispatch Time: {delivery.timeframe}</div>
             </div>
 
+            {/* Size Selector + Size Guide */}
             {product.sizes && product.sizes.length > 0 && (
-              <div className="mb-5">
+              <div>
                 <div className="flex items-center justify-between mb-2">
-                  <div className="text-xs tracking-widest uppercase text-stone-500">Size</div>
+                  <div className="text-xs tracking-widest uppercase font-bold text-[#4F1229]">Select Size</div>
                   <button
                     onClick={() => setShowSizeGuide(true)}
-                    className="text-amber-800 hover:text-amber-600 text-xs font-semibold underline flex items-center gap-1 transition-colors"
+                    style={{ color: "var(--theme-primary, #6D1D3A)" }}
+                    className="text-xs font-bold underline flex items-center gap-1 hover:opacity-80"
                   >
                     <Ruler size={13} /> Size Guide (cm / inches)
                   </button>
@@ -210,75 +305,95 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
                     <button
                       key={s}
                       onClick={() => setSize(s)}
-                      className={`px-4 py-2 rounded-md border text-sm ${size === s ? "bg-stone-950 text-amber-300 border-stone-950 font-bold shadow-xs" : "border-stone-300 text-stone-700 hover:border-amber-500 bg-white"}`}
+                      style={
+                        size === s
+                          ? { backgroundColor: "var(--theme-primary, #6D1D3A)", borderColor: "var(--theme-primary, #6D1D3A)", color: "#fff" }
+                          : { borderColor: "var(--theme-border, #EAD7DD)" }
+                      }
+                      className={`px-4 py-2 rounded-xl border text-sm font-bold transition-all ${size === s ? "shadow-sm scale-105" : "bg-white text-[#23181C] hover:bg-[var(--theme-surface)]"}`}
                     >
                       {s}
                     </button>
                   ))}
                 </div>
 
-                {/* CM Measurement Info Box for Selected Size */}
                 {SIZE_GUIDE_CM[size] && (
-                  <div className="mt-3 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-xs text-stone-800 animate-in fade-in duration-150">
-                    <div className="font-bold text-amber-900 flex items-center justify-between mb-1">
-                      <span>📏 Measurements for Size <b>{size}</b> in CM:</span>
-                      <span className="text-[10px] bg-amber-200 text-amber-950 font-bold px-2 py-0.5 rounded">Centimeters</span>
+                  <div
+                    style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", borderColor: "var(--theme-border, #EAD7DD)" }}
+                    className="mt-3 border rounded-xl p-3 text-xs text-[#23181C]"
+                  >
+                    <div className="font-bold flex items-center justify-between mb-1" style={{ color: "var(--theme-primary)" }}>
+                      <span>Measurements for Size <b>{size}</b></span>
+                      <span className="text-[10px] bg-white px-2 py-0.5 rounded-full border border-[#EAD7DD]">Centimeters</span>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[11px] text-stone-700">
-                      <div><span className="text-stone-500">Bust:</span> {SIZE_GUIDE_CM[size].bust}</div>
-                      <div><span className="text-stone-500">Waist:</span> {SIZE_GUIDE_CM[size].waist}</div>
-                      <div><span className="text-stone-500">Hip:</span> {SIZE_GUIDE_CM[size].hip}</div>
+                    <div className="grid grid-cols-3 gap-2 font-mono text-[11px] text-[#4A383F]">
+                      <div><b>Bust:</b> {SIZE_GUIDE_CM[size].bust}</div>
+                      <div><b>Waist:</b> {SIZE_GUIDE_CM[size].waist}</div>
+                      <div><b>Hip:</b> {SIZE_GUIDE_CM[size].hip}</div>
                     </div>
                   </div>
                 )}
               </div>
             )}
 
-            <div className="mb-7">
-              <div className="text-xs tracking-widest uppercase text-stone-500 mb-2">
-                Quantity {product.stock <= 5 && product.stock > 0 ? <span className="text-rose-600 text-xs uppercase font-bold ml-2">Only {product.stock} Left!</span> : null}
-              </div>
-              <div className="flex items-center gap-3 border border-stone-300 rounded-md w-fit px-2 bg-white">
-                <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="p-2 text-stone-600" disabled={isOutOfStock}><Minus size={14} /></button>
-                <span className="w-6 text-center text-sm font-medium">{qty}</span>
-                <button onClick={() => setQty((q) => Math.min(product.stock || 99, q + 1))} className="p-2 text-stone-600" disabled={isOutOfStock}><Plus size={14} /></button>
-              </div>
-            </div>
-
-            {isOutOfStock ? (
-              <div className="flex flex-col gap-3">
-                <div className="bg-rose-100 text-rose-800 text-xs font-semibold px-4 py-2 rounded-md w-fit">
-                  Currently Out of Stock / Unavailable
+            {/* Quantity & Action Buttons */}
+            <div className="pt-1 space-y-4">
+              <div className="flex items-center gap-4">
+                <span className="text-xs tracking-widest uppercase font-bold text-[#4F1229]">Quantity</span>
+                <div className="flex items-center gap-3 border border-[#EAD7DD] rounded-full px-3 py-1 bg-[#FFFBF7]">
+                  <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="p-1.5 text-[#4A383F]" disabled={isOutOfStock}><Minus size={14} /></button>
+                  <span className="w-6 text-center text-sm font-bold">{qty}</span>
+                  <button onClick={() => setQty((q) => Math.min(product.stock || 99, q + 1))} className="p-1.5 text-[#4A383F]" disabled={isOutOfStock}><Plus size={14} /></button>
                 </div>
+                {product.stock <= 5 && product.stock > 0 && (
+                  <span className="text-rose-600 text-xs uppercase font-bold">Only {product.stock} Left</span>
+                )}
+              </div>
+
+              {isOutOfStock ? (
                 <button
                   onClick={() => setShowNotifyModal(true)}
-                  className="w-full sm:w-auto bg-stone-900 hover:bg-stone-800 text-amber-300 font-medium tracking-wide px-8 py-3 rounded-full transition-colors flex items-center justify-center gap-2"
+                  style={{ backgroundColor: "var(--theme-primary, #6D1D3A)" }}
+                  className="w-full sm:w-auto text-white font-bold tracking-wide px-8 py-3.5 rounded-full transition-opacity hover:opacity-90 flex items-center justify-center gap-2"
                 >
                   <Bell size={16} /> Notify Me When Available
                 </button>
-              </div>
-            ) : (
-              <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-                <button
-                  onClick={() => addToCart(product, size, qty)}
-                  className="bg-[#6D1D3A] hover:bg-[#55142C] text-white font-bold tracking-wide px-8 py-3.5 rounded-full transition-colors shadow-lg shadow-[#6D1D3A]/20 text-center flex-1 flex items-center justify-center gap-2"
-                >
-                  <ShoppingBag size={17} /> Add to Cart
-                </button>
-                {onToggleWishlist && (
+              ) : (
+                <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                   <button
-                    type="button"
-                    onClick={() => onToggleWishlist(product)}
-                    className={`px-5 py-3.5 rounded-full border font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors ${
-                      isWishlisted
-                        ? "bg-[#FDF2F4] border-[#6D1D3A] text-[#6D1D3A]"
-                        : "bg-white border-[#E5D5DA] text-[#4F1229] hover:bg-[#FDF2F4]"
-                    }`}
+                    onClick={() => addToCart(product, size, qty)}
+                    style={{ backgroundColor: "var(--theme-primary, #6D1D3A)" }}
+                    className="text-white font-bold tracking-wide px-7 py-3.5 rounded-full hover:opacity-90 transition-opacity shadow-lg flex-1 flex items-center justify-center gap-2 text-sm"
                   >
-                    <Heart size={16} className={isWishlisted ? "fill-[#6D1D3A]" : ""} />
-                    {isWishlisted ? "Wishlisted" : "Wishlist"}
+                    <ShoppingBag size={17} /> Add to Cart
                   </button>
-                )}
+                  <button
+                    onClick={() => {
+                      addToCart(product, size, qty);
+                      setView("checkout");
+                    }}
+                    style={{ backgroundColor: "var(--theme-accent, #C9A24D)" }}
+                    className="text-[#23181C] font-extrabold tracking-wide px-6 py-3.5 rounded-full hover:opacity-90 transition-opacity shadow-md flex items-center justify-center gap-1.5 text-sm"
+                  >
+                    Buy Now <ArrowRight size={15} />
+                  </button>
+                  {onToggleWishlist && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleWishlist(product)}
+                      style={{ borderColor: "var(--theme-border, #EAD7DD)", color: "var(--theme-primary, #6D1D3A)" }}
+                      className={`px-4 py-3.5 rounded-full border font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors ${
+                        isWishlisted ? "bg-[var(--theme-surface)]" : "bg-white hover:bg-[var(--theme-surface)]"
+                      }`}
+                    >
+                      <Heart size={16} className={isWishlisted ? "fill-current" : ""} />
+                      {isWishlisted ? "Saved" : "Save"}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {!isOutOfStock && (
                 <button
                   onClick={() => {
                     const fullImg = product.imageUrl
@@ -287,39 +402,33 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
                     const pageUrl = window.location.href;
                     const lines = [
                       `*🛍️ PRODUCT INQUIRY - Uma's Fashion Boutique*`,
-                      `━━━━━━━━━━━━━━━━━━━━━━`,
                       `✨ *Item:* ${product.name}`,
                       `🏷️ *Category:* ${product.category || "Fashion"}`,
                       `💰 *Price:* ₹${product.price}${product.mrp ? ` (MRP: ₹${product.mrp})` : ""}`,
                       `📏 *Selected Size:* ${size || "Free Size"}`,
                       fullImg ? `🖼️ *Product Photo:* ${fullImg}` : "",
-                      `🔗 *Product Link:* ${pageUrl}`,
-                      `━━━━━━━━━━━━━━━━━━━━━━`,
-                      `💬 *Inquiry Letter:*`,
-                      `Hi Uma's Fashion, I would like to inquire about this piece. Could you please confirm if size ${size || "Free Size"} is in stock, and share more details on fabric feel, border finish, and delivery time?`
+                      `🔗 *Link:* ${pageUrl}`,
+                      `Hi Uma's Fashion, could you confirm availability & fabric details for size ${size || "Free Size"}?`
                     ].filter(Boolean).join("\n");
-                    const waUrl = `https://wa.me/91${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines)}`;
-                    window.open(waUrl, "_blank", "noopener,noreferrer");
+                    window.open(`https://wa.me/91${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines)}`, "_blank", "noopener,noreferrer");
                   }}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-3 rounded-full transition-colors shadow-sm flex items-center justify-center gap-2 text-center text-xs"
-                  title="Inquire with Photo & Letter on WhatsApp (+91 8489943146)"
+                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-full transition-colors shadow-xs flex items-center justify-center gap-2 text-xs"
                 >
-                  <MessageSquare size={16} /> Inquire with Photo & Details
+                  <MessageSquare size={15} /> Inquire Directly on WhatsApp (+91 8489943146)
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
 
-        {/* ==================== SEPARATE PRODUCT SECTIONS ==================== */}
-        <div className="mt-12 border-t border-stone-200 pt-8">
-          {/* Section Navigation Tabs (Responsive on Mobile, Tablet & Desktop) */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-6 no-scrollbar border-b border-stone-200">
+        {/* ==================== DETAILED DESCRIPTION & SPECIFICATIONS ==================== */}
+        <div className="mt-12 border-t pt-8" style={{ borderColor: "var(--theme-border, #EAD7DD)" }}>
+          <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-6 scrollbar-hide border-b" style={{ borderColor: "var(--theme-border, #EAD7DD)" }}>
             {[
-              { id: "all", label: "All Sections", icon: FileText },
-              { id: "description", label: "1. Product Description", icon: Sparkles },
-              { id: "details", label: "2. Product Details", icon: Tag },
-              { id: "specifications", label: "3. Specifications", icon: Sliders },
+              { id: "all", label: "Overview & Complete Specs", icon: FileText },
+              { id: "description", label: "Description & Craft", icon: Sparkles },
+              { id: "details", label: "Garment Details", icon: Tag },
+              { id: "specifications", label: "Fabric & Care Specs", icon: Sliders },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = productInfoTab === tab.id;
@@ -328,12 +437,16 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
                   key={tab.id}
                   type="button"
                   onClick={() => setProductInfoTab(tab.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${active
-                    ? "bg-stone-900 text-amber-300 shadow-sm ring-1 ring-amber-500/30"
-                    : "bg-white text-stone-600 hover:text-stone-900 border border-stone-200 hover:border-stone-300"
-                    }`}
+                  style={
+                    active
+                      ? { backgroundColor: "var(--theme-primary, #6D1D3A)", color: "#fff" }
+                      : { borderColor: "var(--theme-border, #EAD7DD)" }
+                  }
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
+                    active ? "shadow-sm" : "bg-white text-[#4A383F] border hover:bg-[var(--theme-surface)]"
+                  }`}
                 >
-                  <Icon size={14} className={active ? "text-amber-400" : "text-stone-400"} />
+                  <Icon size={14} />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -341,98 +454,79 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
           </div>
 
           <div className="space-y-6">
-            {/* 1. PRODUCT DESCRIPTION SECTION */}
+            {/* 1. DESCRIPTION & STYLING NOTES */}
             {(productInfoTab === "all" || productInfoTab === "description") && (
-              <div className="bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-7 shadow-xs">
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-stone-100">
-                  <div className="flex items-center gap-2.5">
-                    <span className="p-2 rounded-lg bg-amber-500/10 text-amber-800">
+              <div style={{ borderColor: "var(--theme-border, #EAD7DD)" }} className="bg-white border rounded-3xl p-6 sm:p-8 shadow-xs">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#F3E6EB]">
+                  <div className="flex items-center gap-3">
+                    <span style={{ backgroundColor: "var(--theme-surface)", color: "var(--theme-primary)" }} className="p-2.5 rounded-xl">
                       <Sparkles size={18} />
                     </span>
                     <div>
-                      <h3 className="font-serif text-lg sm:text-xl font-bold text-stone-900">
-                        1. Product Description
+                      <h3 style={{ color: "var(--theme-primary-dark, #4F1229)" }} className="font-serif text-xl font-bold">
+                        Description &amp; Craftsmanship
                       </h3>
-                      <p className="text-[11px] text-stone-500">
-                        Aesthetic appearance, craftsmanship design, style essence, and suitable occasions
-                      </p>
+                      <p className="text-xs text-[#6B5860]">Artisanal heritage details, weave notes, and styling guidance</p>
                     </div>
                   </div>
-                  <span className="hidden sm:inline-block text-[10px] uppercase font-bold tracking-widest text-amber-900 bg-amber-100/70 border border-amber-200 px-2.5 py-1 rounded-full">
-                    Boutique Curated
-                  </span>
                 </div>
 
-                <div className="text-stone-700 text-sm leading-relaxed mb-5">
-                  {product.description || product.desc ? (
-                    <p className="bg-stone-50/80 p-4 rounded-xl border border-stone-200/60 text-stone-800 leading-relaxed">
-                      {product.description || product.desc}
-                    </p>
-                  ) : (
-                    <p className="text-stone-400 italic bg-stone-50 p-4 rounded-xl border border-stone-200/60">Not specified</p>
-                  )}
-                </div>
+                <p className="bg-[#FFFBF7] p-4 rounded-2xl border border-[#EAD7DD] text-[#23181C] text-sm leading-relaxed mb-5">
+                  {product.description || product.desc || "Thoughtfully crafted in our signature women's fashion studio for radiant elegance, all-day comfort, and timeless draping."}
+                </p>
 
-                {/* Quick Styling & Occasion Highlights */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                  <div className="bg-stone-50 p-3.5 rounded-xl border border-stone-200/60">
-                    <div className="text-[10px] uppercase tracking-wider font-bold text-amber-900 mb-1">
-                      ✨ Design &amp; Appearance
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", borderColor: "var(--theme-border, #EAD7DD)" }} className="p-4 rounded-2xl border">
+                    <div style={{ color: "var(--theme-primary)" }} className="text-[10px] uppercase tracking-wider font-extrabold mb-1">
+                      Pattern &amp; Palette
                     </div>
-                    <div className="text-xs text-stone-700">
+                    <div className="text-xs text-[#23181C] leading-relaxed">
                       {product.pattern && product.pattern !== "Not specified"
-                        ? `${product.pattern} styling in an elegant ${product.color || "artisan"} palette.`
-                        : "Handcrafted silhouette featuring fine boutique finish."}
+                        ? `${product.pattern} showcased in an authentic ${product.color || "boutique"} shade.`
+                        : "Handcrafted artisan finish with fine boutique detailing."}
                     </div>
                   </div>
-                  <div className="bg-stone-50 p-3.5 rounded-xl border border-stone-200/60">
-                    <div className="text-[10px] uppercase tracking-wider font-bold text-amber-900 mb-1">
-                      👗 Style Silhouette
+                  <div style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", borderColor: "var(--theme-border, #EAD7DD)" }} className="p-4 rounded-2xl border">
+                    <div style={{ color: "var(--theme-primary)" }} className="text-[10px] uppercase tracking-wider font-extrabold mb-1">
+                      Style &amp; Silhouette
                     </div>
-                    <div className="text-xs text-stone-700">
+                    <div className="text-xs text-[#23181C] leading-relaxed">
                       {product.style && product.style !== "Not specified"
-                        ? `${product.style} aesthetic tailored for effortless elegance.`
-                        : "Boutique drape designed for graceful celebration movement."}
+                        ? `${product.style} silhouette designed for graceful drape & movement.`
+                        : "Fluid editorial silhouette tailored for effortless elegance."}
                     </div>
                   </div>
-                  <div className="bg-stone-50 p-3.5 rounded-xl border border-stone-200/60">
-                    <div className="text-[10px] uppercase tracking-wider font-bold text-amber-900 mb-1">
-                      🎉 Suitable Occasions
+                  <div style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", borderColor: "var(--theme-border, #EAD7DD)" }} className="p-4 rounded-2xl border">
+                    <div style={{ color: "var(--theme-primary)" }} className="text-[10px] uppercase tracking-wider font-extrabold mb-1">
+                      Ideal Occasions
                     </div>
-                    <div className="text-xs text-stone-700">
+                    <div className="text-xs text-[#23181C] leading-relaxed">
                       {product.occasion && product.occasion !== "Not specified"
                         ? product.occasion
-                        : "Ideal for weddings, festive ceremonies, celebrations, and special gatherings."}
+                        : "Weddings, festive celebrations, cultural ceremonies, and special evenings."}
                     </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* 2. PRODUCT DETAILS SECTION */}
+            {/* 2. PRODUCT DETAILS */}
             {(productInfoTab === "all" || productInfoTab === "details") && (
-              <div className="bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-7 shadow-xs">
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-stone-100">
-                  <div className="flex items-center gap-2.5">
-                    <span className="p-2 rounded-lg bg-amber-500/10 text-amber-800">
-                      <Tag size={18} />
-                    </span>
-                    <div>
-                      <h3 className="font-serif text-lg sm:text-xl font-bold text-stone-900">
-                        2. Product Details
-                      </h3>
-                      <p className="text-[11px] text-stone-500">
-                        Essential product details and garment attributes
-                      </p>
-                    </div>
-                  </div>
-                  <span className="hidden sm:inline-block text-[10px] uppercase font-bold tracking-widest text-stone-600 bg-stone-100 border border-stone-200 px-2.5 py-1 rounded-full">
-                    10 Specific Fields
+              <div style={{ borderColor: "var(--theme-border, #EAD7DD)" }} className="bg-white border rounded-3xl p-6 sm:p-8 shadow-xs">
+                <div className="flex items-center gap-3 pb-3 mb-4 border-b border-[#F3E6EB]">
+                  <span style={{ backgroundColor: "var(--theme-surface)", color: "var(--theme-primary)" }} className="p-2.5 rounded-xl">
+                    <Tag size={18} />
                   </span>
+                  <div>
+                    <h3 style={{ color: "var(--theme-primary-dark, #4F1229)" }} className="font-serif text-xl font-bold">
+                      Garment Details
+                    </h3>
+                    <p className="text-xs text-[#6B5860]">Complete design attributes and tailoring profile</p>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <SpecRow label="Product Type" value={product.productType} />
+                  <SpecRow label="Product Type" value={product.productType || product.category} />
                   <SpecRow label="Category" value={product.category} />
                   <SpecRow label="Style" value={product.style} />
                   <SpecRow label="Pattern" value={product.pattern} />
@@ -446,42 +540,32 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
               </div>
             )}
 
-            {/* 3. PRODUCT SPECIFICATIONS SECTION */}
+            {/* 3. SPECIFICATIONS & FABRIC CARE */}
             {(productInfoTab === "all" || productInfoTab === "specifications") && (
-              <div className="bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-7 shadow-xs">
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-stone-100">
-                  <div className="flex items-center gap-2.5">
-                    <span className="p-2 rounded-lg bg-amber-500/10 text-amber-800">
-                      <Sliders size={18} />
-                    </span>
-                    <div>
-                      <h3 className="font-serif text-lg sm:text-xl font-bold text-stone-900">
-                        3. Product Specifications
-                      </h3>
-                      <p className="text-[11px] text-stone-500">
-                        Technical garment parameters, measurements, and care instructions
-                      </p>
-                    </div>
-                  </div>
-                  <span className="hidden sm:inline-block text-[10px] uppercase font-bold tracking-widest text-stone-600 bg-stone-100 border border-stone-200 px-2.5 py-1 rounded-full">
-                    Technical Specifications
+              <div style={{ borderColor: "var(--theme-border, #EAD7DD)" }} className="bg-white border rounded-3xl p-6 sm:p-8 shadow-xs">
+                <div className="flex items-center gap-3 pb-3 mb-4 border-b border-[#F3E6EB]">
+                  <span style={{ backgroundColor: "var(--theme-surface)", color: "var(--theme-primary)" }} className="p-2.5 rounded-xl">
+                    <Sliders size={18} />
                   </span>
+                  <div>
+                    <h3 style={{ color: "var(--theme-primary-dark, #4F1229)" }} className="font-serif text-xl font-bold">
+                      Specifications &amp; Wash Care
+                    </h3>
+                    <p className="text-xs text-[#6B5860]">Technical fabric parameters, available sizes, and maintenance care</p>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
-                  <SpecRow
-                    label="Size"
-                    value={product.sizes && product.sizes.length > 0 ? product.sizes.join(", ") : null}
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <SpecRow label="Available Sizes" value={product.sizes && product.sizes.length > 0 ? product.sizes.join(", ") : "Free Size"} />
                   <SpecRow label="Material / Fabric" value={product.fabric} />
-                  <SpecRow label="Color" value={product.color} />
-                  <SpecRow label="Pattern" value={product.pattern} />
-                  <SpecRow label="Sleeve" value={product.sleeveType} />
-                  <SpecRow label="Neck" value={product.neckType} />
-                  <SpecRow label="Fit" value={product.fit} />
-                  <SpecRow label="Care Instructions" value={product.careInstructions} />
+                  <SpecRow label="Colorway" value={product.color} />
+                  <SpecRow label="Weave / Pattern" value={product.pattern} />
+                  <SpecRow label="Sleeve Detail" value={product.sleeveType} />
+                  <SpecRow label="Neckline" value={product.neckType} />
+                  <SpecRow label="Fit Profile" value={product.fit} />
+                  <SpecRow label="Care Instructions" value={product.careInstructions || "Dry Clean recommended for silk weaves; cold gentle wash for cottons"} />
                   <div className="sm:col-span-2">
-                    <SpecRow label="Any Other Relevant Specification" value={product.otherSpecifications} />
+                    <SpecRow label="Additional Specifications" value={product.otherSpecifications || "Quality inspected & packed cleanly at Uma's Fashion & Boutique studio"} />
                   </div>
                 </div>
               </div>
@@ -490,13 +574,16 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
         </div>
 
         {/* Customer Reviews Section */}
-        <div className="mt-16 border-t border-stone-200 pt-10">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="font-serif text-2xl text-stone-900">Customer Ratings &amp; Verified Reviews</h2>
+        <div className="mt-14 border-t pt-10" style={{ borderColor: "var(--theme-border, #EAD7DD)" }}>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <h2 style={{ color: "var(--theme-primary-dark, #4F1229)" }} className="font-serif text-2xl sm:text-3xl font-bold">
+              Customer Ratings &amp; Verified Reviews
+            </h2>
             {currentUser && (
               <button
                 onClick={() => setShowReviewModal(true)}
-                className="bg-stone-900 text-amber-300 text-xs uppercase tracking-wider px-4 py-2 rounded-full hover:bg-stone-800"
+                style={{ backgroundColor: "var(--theme-primary, #6D1D3A)" }}
+                className="text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full hover:opacity-90"
               >
                 Write a Review
               </button>
@@ -505,19 +592,19 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
 
           <div className="grid md:grid-cols-2 gap-4">
             {displayReviews.map((rev) => (
-              <div key={rev._id} className="bg-white border border-stone-200 rounded-md p-5 shadow-sm">
+              <div key={rev._id} style={{ borderColor: "var(--theme-border, #EAD7DD)" }} className="bg-white border rounded-2xl p-5 shadow-2xs">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-semibold text-stone-900 text-sm flex items-center gap-1.5">
+                  <span className="font-bold text-[#23181C] text-sm flex items-center gap-2">
                     {rev.user_name}
-                    <span className="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded font-bold uppercase">Verified Buyer</span>
+                    <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">Verified Buyer</span>
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-stone-400">{formatDateTime(rev.created_at)}</span>
+                    <span className="text-xs text-[#6B5860]">{formatDateTime(rev.created_at)}</span>
                     {currentUser && rev.user_id && rev.user_id === currentUser._id && (
                       <button
                         onClick={() => { setEditingReview(rev); setShowReviewModal(true); }}
-                        className="text-xs text-amber-700 hover:text-amber-500 border border-amber-300 px-2 py-0.5 rounded-full flex items-center gap-1 transition-colors"
-                        title="Edit your review"
+                        style={{ color: "var(--theme-primary)", borderColor: "var(--theme-border)" }}
+                        className="text-xs border px-2 py-0.5 rounded-full flex items-center gap-1"
                       >
                         <Edit2 size={11} /> Edit
                       </button>
@@ -527,7 +614,7 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
                 <div className="mb-2">
                   <RatingStars rating={rev.rating} size={14} />
                 </div>
-                <p className="text-stone-600 text-sm leading-relaxed">{rev.comment}</p>
+                <p className="text-[#4A383F] text-sm leading-relaxed">{rev.comment}</p>
               </div>
             ))}
           </div>
@@ -1653,10 +1740,14 @@ function CheckoutView({ cart, subtotal, currentUser, onOpenAuth, placeOrder, set
 
 /* --------------------------------- E-Bill Printable Invoice --------------------------------- */
 
-function downloadSingleInvoice(order) {
+async function downloadSingleInvoice(order) {
   if (!order) return;
 
   try {
+    const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -1682,22 +1773,22 @@ function downloadSingleInvoice(order) {
     const customerPhone = String(order.shipping?.phone || order.shipPhone || order.phone || order.user?.phone || "N/A");
     const customerEmail = String(order.shipping?.email || order.userEmail || order.shipEmail || order.email || order.user?.email || "N/A");
 
-    // Header Background Bar
-    doc.setFillColor(28, 25, 23); // #1c1917
+    // Header Background Bar (Deep Boutique Burgundy)
+    doc.setFillColor(79, 18, 41); // #4F1229
     doc.rect(0, 0, 210, 34, "F");
 
     // Brand Name
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
-    doc.setTextColor(245, 158, 11); // #f59e0b amber
+    doc.setTextColor(231, 207, 147); // #E7CF93 gold
     doc.text("Uma's Fashion & Boutique", 14, 14);
 
-    // Brand Subtitle (Clean & Authentic Header - Old Fake Details Removed)
+    // Brand Subtitle
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
-    doc.setTextColor(214, 211, 209); // #d6d3d1
-    doc.text("Official Store E-Bill & Invoice", 14, 21);
-    doc.text("Customer Support Email: care@umasboutique.com", 14, 27);
+    doc.setTextColor(243, 230, 235);
+    doc.text("Official Boutique E-Bill & Tax Invoice", 14, 21);
+    doc.text("Support: umasfashion@gmail.com  |  +91 8489943146", 14, 27);
 
     // E-Bill Tag & Invoice #
     doc.setFont("helvetica", "bold");
@@ -1707,16 +1798,16 @@ function downloadSingleInvoice(order) {
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
-    doc.setTextColor(245, 158, 11);
+    doc.setTextColor(231, 207, 147);
     doc.text(`Invoice #${order.orderNumber || order.id?.slice(-8) || "1001"}`, 196, 19, { align: "right" });
-    doc.setTextColor(214, 211, 209);
+    doc.setTextColor(243, 230, 235);
     doc.setFontSize(8);
     doc.text(`Date: ${formattedDate}`, 196, 25, { align: "right" });
 
-    // Customer & Payment Details Card (Height expanded for complete address, phone & email)
-    doc.setFillColor(245, 245, 244); // #f5f5f4
+    // Customer & Payment Details Card
+    doc.setFillColor(253, 242, 244); // #FDF2F4
     doc.roundedRect(14, 38, 182, 38, 3, 3, "F");
-    doc.setDrawColor(231, 229, 228);
+    doc.setDrawColor(234, 215, 221);
     doc.roundedRect(14, 38, 182, 38, 3, 3, "S");
 
     // Customer Left Column
@@ -1779,8 +1870,8 @@ function downloadSingleInvoice(order) {
       body: tableRows,
       theme: "striped",
       headStyles: {
-        fillColor: [28, 25, 23], // #1c1917
-        textColor: [245, 158, 11], // #f59e0b
+        fillColor: [109, 29, 58], // #6D1D3A burgundy
+        textColor: [255, 251, 247],
         fontStyle: "bold",
         fontSize: 8,
         halign: "center",
@@ -2001,35 +2092,35 @@ function AdminPurchaseBillModal({ order, onClose }) {
   const isPaid = isOrderPaid(order);
 
   return (
-    <div className="fixed inset-0 z-[120] bg-stone-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto print:p-0 print:bg-white print:static print:z-auto">
-      <div className="bg-white border border-stone-200 text-stone-900 rounded-2xl max-w-3xl w-full p-6 sm:p-8 relative shadow-2xl my-4 print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-full printable-area">
+    <div className="fixed inset-0 z-[120] bg-[#23181C]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto print:p-0 print:bg-white print:static print:z-auto">
+      <div className="bg-white border border-[#EAD7DD] text-[#23181C] rounded-2xl max-w-3xl w-full p-6 sm:p-8 relative shadow-2xl my-4 print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-full printable-area">
         {/* Top bar controls (hidden in print) */}
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-stone-200 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-[#EAD7DD] print:hidden">
           <div className="flex items-center gap-2">
-            <span className="bg-amber-100 text-amber-900 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded">
-              📦 Admin Shipping Bill / Packing Slip
+            <span className="bg-[#FDF2F4] text-[#6D1D3A] border border-[#E5C1CB] text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">
+              Admin Dispatch Bill / E-Bill
             </span>
-            <span className="text-xs text-stone-500 font-mono">Order #{order.orderNumber || order.id?.slice(-8)}</span>
+            <span className="text-xs text-[#6B5860] font-mono">Order #{order.orderNumber || order.id?.slice(-8)}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handlePrint}
-              className="bg-stone-900 hover:bg-stone-800 text-amber-300 font-bold text-xs px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
+              className="bg-[#6D1D3A] hover:bg-[#4F1229] text-white font-bold text-xs px-4 py-2 rounded-full flex items-center gap-1.5 shadow-sm transition-colors"
             >
               <Printer size={14} /> Print Bill
             </button>
             <button
               type="button"
               onClick={() => downloadSingleInvoice(order)}
-              className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
+              className="bg-[#C9A24D] hover:bg-[#E7CF93] text-[#23181C] font-extrabold text-xs px-4 py-2 rounded-full flex items-center gap-1.5 shadow-sm transition-colors"
             >
               <Download size={14} /> Save PDF
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="text-stone-400 hover:text-stone-700 p-2 rounded-lg transition-colors ml-1"
+              className="text-[#6B5860] hover:text-[#6D1D3A] p-2 rounded-lg transition-colors ml-1"
               title="Close"
             >
               <X size={20} />
@@ -2038,86 +2129,83 @@ function AdminPurchaseBillModal({ order, onClose }) {
         </div>
 
         {/* Invoice Header */}
-        <div className="border-b-2 border-stone-800 pb-5 mb-5 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
+        <div className="border-b-2 border-[#6D1D3A] pb-5 mb-5 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
           <div className="flex items-center gap-3.5">
-            <img src="/logo.png" alt="Uma's Fashion & Boutique Logo" className="w-14 h-14 object-contain rounded-full border border-stone-300 shadow-sm shrink-0" />
+            <img src="/logo.png" alt="Uma's Fashion & Boutique Logo" className="w-14 h-14 object-contain rounded-full border border-[#C9A24D] shadow-sm shrink-0 bg-[#FFFBF7]" />
             <div>
-              <h1 className="font-serif text-2xl sm:text-3xl text-stone-950 font-bold tracking-tight">Uma's Fashion &amp; Boutique</h1>
-              <p className="text-xs text-stone-600 mt-1">Luxury Indian Handlooms, Designer Sarees, Lehengas &amp; Kurtis</p>
-              <p className="text-[11px] text-stone-500">Care: care@umasboutique.com • Ph: +91 8489943146</p>
+              <h1 className="font-serif text-2xl sm:text-3xl text-[#4F1229] font-bold tracking-tight">Uma's Fashion &amp; Boutique</h1>
+              <p className="text-xs text-[#5C4B51] mt-1">Luxury Indian Handlooms, Designer Sarees, Lehengas &amp; Kurtis</p>
+              <p className="text-[11px] text-[#6B5860]">Support: umasfashion@gmail.com • +91 8489943146 • Theni, TN</p>
             </div>
           </div>
-          <div className="sm:text-right bg-stone-50 sm:bg-transparent p-3 sm:p-0 rounded-lg border sm:border-none border-stone-200">
-            <div className="inline-block bg-stone-900 text-amber-300 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded mb-1">
+          <div className="sm:text-right bg-[#FFFBF7] sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-none border-[#EAD7DD]">
+            <div className="inline-block bg-[#6D1D3A] text-[#E7CF93] text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-1">
               CUSTOMER PURCHASE BILL
             </div>
-            <div className="text-sm font-bold text-stone-900">Invoice #{order.orderNumber || order.id?.slice(-8)}</div>
-            <div className="text-xs text-stone-500">Date: {formattedDate}</div>
-            <div className="text-[11px] font-semibold text-amber-800 mt-1">Courier Dispatch Copy</div>
+            <div className="text-sm font-bold text-[#23181C]">Invoice #{order.orderNumber || order.id?.slice(-8)}</div>
+            <div className="text-xs text-[#6B5860]">Date: {formattedDate}</div>
+            <div className="text-[11px] font-semibold text-[#6D1D3A] mt-0.5">Verified Boutique Copy</div>
           </div>
         </div>
 
         {/* Customer Shipping & Payment Cards */}
         <div className="grid sm:grid-cols-2 gap-4 text-xs mb-5">
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-4">
-            <div className="font-bold text-stone-900 uppercase tracking-wider text-[11px] mb-2 flex items-center gap-1.5">
-              <Truck size={14} className="text-amber-700" /> Deliver &amp; Ship To:
+          <div className="bg-[#FFFBF7] border border-[#EAD7DD] rounded-2xl p-4">
+            <div className="font-bold text-[#6D1D3A] uppercase tracking-wider text-[11px] mb-2 flex items-center gap-1.5">
+              <Truck size={14} /> Deliver &amp; Ship To:
             </div>
-            <div className="font-bold text-stone-950 text-sm">{customerName}</div>
-            <div className="text-stone-700 mt-1 leading-relaxed">{customerAddr}</div>
-            {cityStatePin && <div className="text-stone-900 font-medium mt-0.5">{cityStatePin}</div>}
-            <div className="mt-2 text-stone-800 flex flex-col gap-0.5">
+            <div className="font-bold text-[#23181C] text-sm">{customerName}</div>
+            <div className="text-[#4A383F] mt-1 leading-relaxed">{customerAddr}</div>
+            {cityStatePin && <div className="text-[#23181C] font-medium mt-0.5">{cityStatePin}</div>}
+            <div className="mt-2 text-[#4A383F] flex flex-col gap-0.5">
               <span><b>Phone:</b> {customerPhone}</span>
               {customerEmail && customerEmail !== "N/A" && <span><b>Email:</b> {customerEmail}</span>}
             </div>
           </div>
 
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 flex flex-col justify-between">
+          <div className="bg-[#FFFBF7] border border-[#EAD7DD] rounded-2xl p-4 flex flex-col justify-between">
             <div>
-              <div className="font-bold text-stone-900 uppercase tracking-wider text-[11px] mb-2 flex items-center gap-1.5">
-                <CreditCard size={14} className="text-amber-700" /> Order &amp; Payment Details:
+              <div className="font-bold text-[#6D1D3A] uppercase tracking-wider text-[11px] mb-2 flex items-center gap-1.5">
+                <CreditCard size={14} /> Order &amp; Payment Details:
               </div>
-              <div className="space-y-1 text-stone-700">
+              <div className="space-y-1 text-[#4A383F]">
                 <div className="flex justify-between">
                   <span>Payment Mode:</span>
-                  <strong className={`uppercase ${isCod ? "text-amber-900" : "text-stone-900"}`}>
-                    {order.paymentMethod || "ONLINE"}
-                  </strong>
+                  <strong className="uppercase text-[#23181C]">{order.paymentMethod || "ONLINE"}</strong>
                 </div>
                 <div className="flex justify-between">
                   <span>Payment Status:</span>
-                  <span className={`font-bold uppercase px-2 py-0.5 rounded text-[10px] ${isPaid ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-amber-100 text-amber-900 border border-amber-300"
+                  <span className={`font-bold uppercase px-2 py-0.5 rounded-full text-[10px] ${isPaid ? "bg-emerald-100 text-emerald-800" : "bg-[#FDF2F4] text-[#6D1D3A]"
                     }`}>
-                    {isPaid ? "PAID / CONFIRMED" : isCod ? "COD (COLLECT CASH ON DELIVERY)" : order.paymentStatus || "PENDING"}
+                    {isPaid ? "PAID / CONFIRMED" : isCod ? "COD (CASH ON DELIVERY)" : order.paymentStatus || "PENDING"}
                   </span>
                 </div>
                 {order.paymentReference && (
                   <div className="flex justify-between">
                     <span>Reference / Txn ID:</span>
-                    <span className="font-mono text-stone-900 font-semibold">{order.paymentReference}</span>
+                    <span className="font-mono text-[#23181C] font-semibold">{order.paymentReference}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span>Dispatch Priority:</span>
-                  <span className="text-stone-900 font-medium">Standard Express (3-5 Days)</span>
+                  <span className="text-[#23181C] font-medium">Express (3-5 Days)</span>
                 </div>
               </div>
             </div>
 
-            {/* Cash on delivery alert box */}
             {isCod && (
-              <div className="mt-3 bg-amber-500/10 border border-amber-500/30 text-amber-950 p-2.5 rounded-lg text-[11px] font-bold flex items-center justify-between">
-                <span>⚠️ COD COLLECTIBLE:</span>
-                <span className="text-sm font-extrabold text-amber-900">{inr(order.total)}</span>
+              <div className="mt-3 bg-[#FDF2F4] border border-[#E5C1CB] text-[#4F1229] p-2.5 rounded-xl text-[11px] font-bold flex items-center justify-between">
+                <span>COD COLLECTIBLE:</span>
+                <span className="text-sm font-extrabold text-[#6D1D3A]">{inr(order.total)}</span>
               </div>
             )}
           </div>
         </div>
 
         {/* Itemized Table */}
-        <div className="overflow-x-auto border border-stone-200 rounded-xl mb-5">
+        <div className="overflow-x-auto border border-[#EAD7DD] rounded-2xl mb-5">
           <table className="w-full text-left text-xs">
-            <thead className="bg-stone-900 text-amber-300 uppercase tracking-wider text-[10px]">
+            <thead className="bg-[#4F1229] text-[#E7CF93] uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="py-2.5 px-3">#</th>
                 <th className="py-2.5 px-3">Item Name</th>
@@ -2128,73 +2216,64 @@ function AdminPurchaseBillModal({ order, onClose }) {
                 <th className="py-2.5 px-3 text-right">Amount</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-200 bg-white">
+            <tbody className="divide-y divide-[#F3E6EB] bg-white">
               {(order.items || []).map((item, idx) => (
-                <tr key={idx} className={idx % 2 === 1 ? "bg-stone-50/70" : ""}>
-                  <td className="py-2.5 px-3 text-stone-500 font-mono">{idx + 1}</td>
-                  <td className="py-2.5 px-3 font-medium text-stone-900">
+                <tr key={idx} className={idx % 2 === 1 ? "bg-[#FFFBF7]" : ""}>
+                  <td className="py-2.5 px-3 text-[#6B5860] font-mono">{idx + 1}</td>
+                  <td className="py-2.5 px-3 font-semibold text-[#23181C]">
                     <div>{item.name}</div>
                   </td>
-                  <td className="py-2.5 px-3 text-center text-stone-600">{item.category || "Apparel"}</td>
+                  <td className="py-2.5 px-3 text-center text-[#5C4B51]">{item.category || "Apparel"}</td>
                   <td className="py-2.5 px-3 text-center">
-                    <span className="bg-stone-200 text-stone-800 px-2 py-0.5 rounded text-[11px] font-bold">
+                    <span className="bg-[#FDF2F4] text-[#6D1D3A] px-2 py-0.5 rounded text-[11px] font-bold">
                       {item.size || "Free Size"}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 text-center font-bold text-stone-900">{item.quantity || 1}</td>
-                  <td className="py-2.5 px-3 text-right text-stone-700">{inr(item.price)}</td>
-                  <td className="py-2.5 px-3 text-right font-bold text-stone-950">{inr((item.price || 0) * (item.quantity || 1))}</td>
+                  <td className="py-2.5 px-3 text-center font-bold text-[#23181C]">{item.quantity || 1}</td>
+                  <td className="py-2.5 px-3 text-right text-[#4A383F]">{inr(item.price)}</td>
+                  <td className="py-2.5 px-3 text-right font-bold text-[#4F1229]">{inr((item.price || 0) * (item.quantity || 1))}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        {/* Totals & Courier Packing Signoff */}
+        {/* Totals & Signoff */}
         <div className="grid sm:grid-cols-2 gap-4 items-end mb-6">
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-3.5 text-[11px] text-stone-600 space-y-1.5">
-            <div className="font-bold text-stone-800 uppercase tracking-wider text-[10px]">Shipping Inspection &amp; Packing Signoff:</div>
-            <div className="flex items-center gap-4 text-stone-700">
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" defaultChecked className="rounded text-amber-600" />
-                <span>Quality Verified</span>
-              </label>
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" defaultChecked className="rounded text-amber-600" />
-                <span>Tags Intact</span>
-              </label>
-              <label className="flex items-center gap-1.5">
-                <input type="checkbox" defaultChecked className="rounded text-amber-600" />
-                <span>Gift Sealed</span>
-              </label>
+          <div className="bg-[#FFFBF7] border border-[#EAD7DD] rounded-2xl p-3.5 text-[11px] text-[#5C4B51] space-y-1.5">
+            <div className="font-bold text-[#6D1D3A] uppercase tracking-wider text-[10px]">Quality Inspection Signoff:</div>
+            <div className="flex items-center gap-4 text-[#23181C]">
+              <span>✓ Quality Verified</span>
+              <span>✓ Tags Intact</span>
+              <span>✓ Boutique Packed</span>
             </div>
-            <div className="text-[10px] text-stone-400 pt-1">
-              Authorized Dispatch Officer: ______________________
+            <div className="text-[10px] text-[#6B5860] pt-1">
+              Authorized Dispatch: Uma's Fashion &amp; Boutique
             </div>
           </div>
 
-          <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 text-xs space-y-1.5">
-            <div className="flex justify-between text-stone-600">
+          <div className="bg-[#FFFBF7] border border-[#EAD7DD] rounded-2xl p-4 text-xs space-y-1.5">
+            <div className="flex justify-between text-[#5C4B51]">
               <span>Subtotal:</span>
-              <span className="font-medium text-stone-900">{inr(order.subtotal || order.total)}</span>
+              <span className="font-semibold text-[#23181C]">{inr(order.subtotal || order.total)}</span>
             </div>
-            <div className="flex justify-between text-stone-600">
+            <div className="flex justify-between text-[#5C4B51]">
               <span>Shipping Charge:</span>
               <span className="font-bold text-emerald-700">
                 {order.shippingFee && order.shippingFee > 0 ? inr(order.shippingFee) : "FREE"}
               </span>
             </div>
-            <div className="border-t border-stone-300 pt-2 flex justify-between items-baseline text-sm font-bold text-stone-950">
-              <span>Grand Total Amount:</span>
-              <span className="text-base text-amber-800 font-extrabold">{inr(order.total)}</span>
+            <div className="border-t border-[#EAD7DD] pt-2 flex justify-between items-baseline text-sm font-bold text-[#23181C]">
+              <span>Grand Total:</span>
+              <span className="text-base text-[#6D1D3A] font-extrabold">{inr(order.total)}</span>
             </div>
           </div>
         </div>
 
         {/* Footer info & WhatsApp Action (hidden in print) */}
-        <div className="border-t border-stone-200 pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
+        <div className="border-t border-[#EAD7DD] pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#6B5860]">
           <div className="text-[11px]">
-            Thank you for choosing Uma's Fashion &amp; Boutique. For courier tracking &amp; help: +91 8489943146
+            Thank you for choosing Uma's Fashion &amp; Boutique. Help: +91 8489943146
           </div>
           <div className="flex items-center gap-2 print:hidden">
             {customerPhone && customerPhone !== "N/A" && (
@@ -2205,11 +2284,9 @@ function AdminPurchaseBillModal({ order, onClose }) {
                   if (digits.startsWith("0")) digits = digits.replace(/^0+/, "");
                   const targetPhone = digits.length === 10 ? `91${digits}` : digits;
                   const text = `Hello ${customerName}, here is your purchase bill & shipping dispatch details for Order #${order.orderNumber || order.id?.slice(-8)} (Total: ${inr(order.total)}) from Uma's Fashion Boutique. Your parcel is ready for courier shipping!`;
-                  const waUrl = `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`;
-                  window.open(waUrl, "_blank", "noopener,noreferrer");
+                  window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
                 }}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
-                title="Send Shipping Bill text to customer on WhatsApp"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-full flex items-center gap-1.5 shadow-sm transition-colors"
               >
                 <MessageSquare size={14} /> Send WhatsApp Bill
               </button>
@@ -2217,7 +2294,7 @@ function AdminPurchaseBillModal({ order, onClose }) {
             <button
               type="button"
               onClick={handlePrint}
-              className="bg-stone-900 hover:bg-stone-800 text-amber-300 font-bold text-xs px-4 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
+              className="bg-[#6D1D3A] hover:bg-[#4F1229] text-white font-bold text-xs px-4 py-2 rounded-full flex items-center gap-1.5 shadow-sm transition-colors"
             >
               <Printer size={14} /> Print Bill / Slip
             </button>
@@ -3581,6 +3658,64 @@ class ErrorBoundary extends React.Component {
   }
 }
 
+function ResetPasswordTokenModal({ token, onClose, showToast }) {
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (newPassword.length < 6) return setError("Password must be at least 6 characters.");
+    if (newPassword !== confirmPassword) return setError("Passwords do not match.");
+    setSaving(true);
+    try {
+      const res = await fetch(`${API_BASE}/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) return setError(data.error || "Invalid or expired reset link.");
+      showToast?.("Password updated cleanly! Please login.");
+      onClose();
+    } catch {
+      setError("Network error while resetting password.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[90] bg-[#23181C]/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-[#FFFBF7] rounded-3xl max-w-md w-full border border-[#EAD7DD] shadow-2xl overflow-hidden">
+        <div className="bg-gradient-to-r from-[#4F1229] via-[#6D1D3A] to-[#4F1229] px-6 py-5 text-white flex items-center justify-between">
+          <div>
+            <div className="text-[10px] uppercase tracking-[0.22em] text-[#E7CF93] font-bold">Uma's Boutique Security</div>
+            <h2 className="font-serif text-xl font-bold mt-0.5">Set New Password</h2>
+          </div>
+          <button onClick={onClose} className="text-white/80 hover:text-white p-1"><X size={18} /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {error && <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl p-3">{error}</div>}
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#4F1229] mb-1">New Password</label>
+            <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} className="w-full bg-white border border-[#E5D5DA] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#6D1D3A]" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#4F1229] mb-1">Confirm Password</label>
+            <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={6} className="w-full bg-white border border-[#E5D5DA] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#6D1D3A]" />
+          </div>
+          <button type="submit" disabled={saving} className="w-full bg-[#6D1D3A] hover:bg-[#55142C] text-white font-bold text-xs uppercase tracking-wider py-3 rounded-full shadow-md">
+            {saving ? "Updating..." : "Update Password"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 /* -------------------------------- Main App --------------------------------- */
 
 // Views that should NOT be restored on page refresh (transient/payment states)
@@ -3620,6 +3755,11 @@ function AppContent() {
     return "home";
   });
   const [fullZoomImage, setFullZoomImage] = useState(null);
+  const [resetToken, setResetToken] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const t = new URLSearchParams(window.location.search).get("resetToken");
+    return t || null;
+  });
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [promoSettings, setPromoSettings] = useState(null);
   const [products, setProducts] = useState([]);
@@ -4485,6 +4625,7 @@ function AppContent() {
             currentUser={currentUser}
             isWishlisted={wishlistIds.includes(String(activeProduct.id || activeProduct._id))}
             onToggleWishlist={toggleWishlist}
+            onZoomImage={(img) => setFullZoomImage(img)}
           />
         )}
         {view === "cart" && <CartView cart={cart} updateQty={updateQty} removeItem={removeItem} setView={setView} subtotal={subtotal} />}
@@ -4540,28 +4681,30 @@ function AppContent() {
 
         {view === "admin" && (
           currentUser?.isAdmin ? (
-            <AdminDashboard
-              promoSettings={promoSettings}
-              onPromoUpdated={fetchPromoSettings}
-              products={products}
-              orders={adminOrders}
-              stats={adminStats}
-              saveProduct={saveProduct}
-              deleteProduct={deleteProduct}
-              setView={setView}
-              analyticsFilter={adminStatsFilter}
-              setAnalyticsFilter={setAdminStatsFilter}
-              showToast={showToast}
-              activeTheme={seasonalTheme}
-              onThemeUpdated={(t) => setSeasonalTheme(t)}
-              categories={categories}
-              onAddCategory={handleAddCategory}
-              onDeleteCategory={handleDeleteCategory}
-              ProductFormModal={ProductFormModal}
-              WriteReviewModal={WriteReviewModal}
-              AdminPurchaseBillModal={AdminPurchaseBillModal}
-              downloadSingleInvoice={downloadSingleInvoice}
-            />
+            <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-[#6D1D3A] font-serif text-lg">Loading Admin Control Center...</div>}>
+              <AdminDashboard
+                promoSettings={promoSettings}
+                onPromoUpdated={fetchPromoSettings}
+                products={products}
+                orders={adminOrders}
+                stats={adminStats}
+                saveProduct={saveProduct}
+                deleteProduct={deleteProduct}
+                setView={setView}
+                analyticsFilter={adminStatsFilter}
+                setAnalyticsFilter={setAdminStatsFilter}
+                showToast={showToast}
+                activeTheme={seasonalTheme}
+                onThemeUpdated={(t) => setSeasonalTheme(t)}
+                categories={categories}
+                onAddCategory={handleAddCategory}
+                onDeleteCategory={handleDeleteCategory}
+                ProductFormModal={ProductFormModal}
+                WriteReviewModal={WriteReviewModal}
+                AdminPurchaseBillModal={AdminPurchaseBillModal}
+                downloadSingleInvoice={downloadSingleInvoice}
+              />
+            </Suspense>
           ) : (
             <div className="min-h-[70vh] flex items-center justify-center flex-col gap-4 bg-[#FFFBF7]">
               <p className="text-[#6B5860]">Admin access only.</p>
@@ -4575,6 +4718,16 @@ function AppContent() {
       {view !== "admin" && <Footer setView={setView} setCategoryFilter={setCategoryFilter} showToast={showToast} seasonalTheme={seasonalTheme} />}
       {view !== "admin" && <MobileBottomNav view={view} setView={setView} cartCount={cartCount} wishlistCount={wishlistIds.length} setCategoryFilter={setCategoryFilter} seasonalTheme={seasonalTheme} />}
       {authOpen && <AuthModal onClose={() => { setAuthOpen(false); setAuthError(""); }} onLogin={handleLogin} onSignup={handleSignup} error={authError} />}
+      {resetToken && (
+        <ResetPasswordTokenModal
+          token={resetToken}
+          showToast={showToast}
+          onClose={() => {
+            setResetToken(null);
+            window.history.replaceState({}, "", window.location.pathname);
+          }}
+        />
+      )}
       <Toast message={toast} />
     </div>
   );

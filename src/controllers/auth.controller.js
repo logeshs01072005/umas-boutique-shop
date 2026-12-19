@@ -181,8 +181,8 @@ async function requestPasswordReset(req, res, next) {
     user.reset_password_expires = Date.now() + 3600 * 1000; // 1 hour
     await user.save();
     // Prepare reset link using CLIENT_URL (frontend)
-    const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
-    const resetUrl = `${clientUrl.replace(/\/$/, "")}/reset.html?token=${token}`;
+    const clientUrl = process.env.CLIENT_URL || "http://localhost:5000";
+    const resetUrl = `${clientUrl.replace(/\/$/, "")}/?resetToken=${token}`;
 
     // Send email using nodemailer if SMTP configured
     try {

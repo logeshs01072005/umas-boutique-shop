@@ -335,13 +335,6 @@ function AdminThemeManager({ activeTheme, onThemeUpdated, showToast }) {
       desc: "Rich berry & emerald tones — fluid georgette sarees",
       preview: "bg-gradient-to-br from-[#651B3B] via-teal-800 to-emerald-700",
     },
-    {
-      key: "christmas",
-      name: "Festive Gala Edition",
-      icon: "✨",
-      desc: "Celebratory festive red, emerald & gold edition",
-      preview: "bg-gradient-to-br from-red-800 via-emerald-800 to-amber-600",
-    },
   ];
 
   const handleApply = async (themeKey) => {
