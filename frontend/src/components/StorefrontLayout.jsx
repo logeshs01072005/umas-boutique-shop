@@ -13,7 +13,7 @@ export function Toast({ message }) {
         backgroundColor: "var(--theme-primary-dark, #4F1229)",
         borderColor: "var(--theme-accent, #C9A24D)",
       }}
-      className="fixed bottom-16 md:bottom-7 left-1/2 -translate-x-1/2 z-[100] text-[#FFFBF7] border px-4 py-2 sm:px-5 sm:py-2.5 rounded-full shadow-xl text-[11px] sm:text-xs tracking-wide flex items-center gap-2 max-w-[92vw]"
+      className="fixed top-20 md:top-auto md:bottom-7 left-1/2 -translate-x-1/2 z-[100] text-[#FFFBF7] border px-4 py-2 sm:px-5 sm:py-2.5 rounded-full shadow-xl text-[11px] sm:text-xs tracking-wide flex items-center gap-2 max-w-[92vw]"
     >
       <Check size={14} className="text-[#E7CF93] shrink-0" />
       <span className="truncate">{message}</span>

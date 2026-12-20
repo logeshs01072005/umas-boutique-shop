@@ -95,7 +95,7 @@ export function ProductCard({
     <div
       onClick={() => onOpen(product)}
       style={{ borderColor: "var(--theme-border, #EFE2E6)" }}
-      className="group relative flex flex-col h-full rounded-2xl bg-white hover:border-[var(--theme-accent)] p-3 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer hover:-translate-y-1"
+      className="group relative flex flex-col h-full rounded-2xl bg-white hover:border-[var(--theme-accent)] p-2 sm:p-3 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer hover:-translate-y-1"
     >
       {/* Image Container + Floating Heart, Share & Quick View */}
       <div className="relative">
@@ -104,7 +104,7 @@ export function ProductCard({
           tag={product.tag}
           status={product.status}
           imageUrl={product.imageUrl}
-          size="h-64 sm:h-72"
+          size="h-44 sm:h-64 lg:h-72"
           showStatusTag={false}
           discountPercent={pct}
         />
@@ -165,30 +165,30 @@ export function ProductCard({
       </div>
 
       {/* Centered Product Metadata matching Luxury Mockup */}
-      <div className="pt-3.5 pb-1 flex-1 flex flex-col justify-between items-center text-center gap-2">
-        <div className="w-full space-y-1">
-          <h3 className="font-serif text-base text-[#23181C] group-hover:text-[var(--theme-primary)] transition-colors leading-snug font-semibold line-clamp-1">
+      <div className="pt-2.5 sm:pt-3.5 pb-1 flex-1 flex flex-col justify-between items-center text-center gap-1.5 sm:gap-2">
+        <div className="w-full space-y-0.5 sm:space-y-1">
+          <h3 className="font-serif text-xs sm:text-base text-[#23181C] group-hover:text-[var(--theme-primary)] transition-colors leading-snug font-semibold line-clamp-1">
             {product.name}
           </h3>
-          <div className="flex items-baseline justify-center gap-2">
-            <span style={{ color: "var(--theme-primary-dark, #4F1229)" }} className="font-extrabold text-base sm:text-[17px]">
+          <div className="flex items-baseline justify-center gap-1.5 sm:gap-2">
+            <span style={{ color: "var(--theme-primary-dark, #4F1229)" }} className="font-extrabold text-sm sm:text-[17px]">
               {inr(product.price)}
             </span>
             {pct > 0 && (
-              <span className="text-[#9E8B92] text-xs line-through">
+              <span className="text-[#9E8B92] text-[10px] sm:text-xs line-through">
                 {inr(product.mrp)}
               </span>
             )}
           </div>
-          <div className="flex items-center justify-center gap-1 pt-0.5">
+          <div className="flex items-center justify-center gap-0.5 sm:gap-1 pt-0.5">
             {[1, 2, 3, 4, 5].map((star) => (
               <Star
                 key={star}
-                size={12}
+                size={11}
                 className={star <= Math.round(displayRating) ? "fill-[#C9A24D] text-[#C9A24D]" : "text-[#E5D5DA]"}
               />
             ))}
-            <span className="text-[11px] font-semibold text-[#5C4B51] ml-1">{displayRating.toFixed(1)}</span>
+            <span className="text-[10px] sm:text-[11px] font-semibold text-[#5C4B51] ml-1">{displayRating.toFixed(1)}</span>
           </div>
         </div>
 
@@ -206,13 +206,13 @@ export function ProductCard({
                 ? undefined
                 : { backgroundColor: "var(--theme-primary, #6D1D3A)" }
             }
-            className={`mt-1 w-full max-w-[175px] py-2 px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+            className={`mt-1 w-full max-w-[175px] py-1.5 sm:py-2 px-2.5 sm:px-4 rounded-full text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all ${
               isOutOfStock
                 ? "bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed"
                 : "text-white hover:opacity-90 shadow-sm"
             }`}
           >
-            <ShoppingBag size={13} />
+            <ShoppingBag size={12} />
             {isOutOfStock ? "Out of Stock" : "Add to Cart"}
           </button>
         )}

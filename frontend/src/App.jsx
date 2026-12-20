@@ -1469,7 +1469,7 @@ function CartView({ cart, updateQty, removeItem, setView, subtotal }) {
   const savings = Math.max(0, totalMrp - subtotal);
 
   return (
-    <div style={{ backgroundColor: "var(--theme-page-bg, #FFFBF7)" }} className="min-h-[75vh] py-6 sm:py-10 px-3 sm:px-6 lg:px-8">
+    <div style={{ backgroundColor: "var(--theme-page-bg, #FFFBF7)" }} className="min-h-[75vh] pt-5 pb-24 sm:py-10 px-3 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
         <div className="flex items-center justify-between gap-3 bg-white border border-[#EAD7DD] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
           <div className="min-w-0">
@@ -3916,6 +3916,7 @@ function AppContent() {
   const [adminStatsFilter, setAdminStatsFilter] = useState("This Month");
   const [authOpen, setAuthOpen] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [pendingAction, setPendingAction] = useState(null);
   const [toast, setToast] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [showNewLaunchesModal, setShowNewLaunchesModal] = useState(false);
@@ -3968,13 +3969,23 @@ function AppContent() {
     showToast(`Category "${catToDelete}" removed. Customers will no longer see it.`);
   };
 
-  // ── setView: persists to sessionStorage + URL hash ──────────────────────────
-  const setView = (nextView) => {
+  // ── setView: guest sees Home only; other pages prompt login and resume ────
+  const applyView = (nextView) => {
     setViewRaw(nextView);
     if (!TRANSIENT_VIEWS.has(nextView)) {
       sessionStorage.setItem("umas:view", nextView);
       window.location.hash = nextView;
     }
+  };
+
+  const setView = (nextView) => {
+    if (nextView !== "home" && !currentUser) {
+      setPendingAction(() => () => applyView(nextView));
+      setAuthOpen(true);
+      showToast("Please login to explore & shop.");
+      return;
+    }
+    applyView(nextView);
   };
 
   // Scroll to top whenever view changes
@@ -3985,6 +3996,12 @@ function AppContent() {
     const handleHashChange = () => {
       const hash = window.location.hash.replace("#", "");
       if (["home", "shop", "search", "wishlist", "cart", "checkout", "account", "tracking", "about", "contact", "admin"].includes(hash)) {
+        if (hash !== "home" && !localStorage.getItem("umas:token")) {
+          setViewRaw("home");
+          window.location.hash = "home";
+          setAuthOpen(true);
+          return;
+        }
         setViewRaw(hash);
       }
     };
@@ -4081,8 +4098,17 @@ function AppContent() {
           const pRes = await fetch(`${API_BASE}/products/${encodeURIComponent(sharedId)}`);
           const pData = await pRes.json();
           if (pRes.ok && pData.product) {
-            setActiveProduct(pData.product);
-            setView("product");
+            if (localStorage.getItem("umas:token")) {
+              setActiveProduct(pData.product);
+              setViewRaw("product");
+            } else {
+              setPendingAction(() => () => {
+                setActiveProduct(pData.product);
+                setViewRaw("product");
+                sessionStorage.setItem("umas:view", "product");
+              });
+              setAuthOpen(true);
+            }
           }
         } catch {}
       }
@@ -4092,10 +4118,11 @@ function AppContent() {
     if (token) {
       await fetchMe(token);
     } else {
-      // If no token but we've restored an auth-only view, reset to home
-      const restoredView = sessionStorage.getItem("umas:view");
-      if (restoredView === "account" || restoredView === "admin") {
-        setView("home");
+      // Guest sees frontend homepage only until signed in
+      setViewRaw("home");
+      sessionStorage.setItem("umas:view", "home");
+      if (window.location.hash && window.location.hash !== "#home") {
+        window.location.hash = "";
       }
     }
     setLoaded(true);
@@ -4225,6 +4252,12 @@ function AppContent() {
   };
 
   const toggleWishlist = async (product) => {
+    if (!currentUser) {
+      setPendingAction(() => () => toggleWishlist(product));
+      setAuthOpen(true);
+      showToast("Please login to save items to your wishlist.");
+      return;
+    }
     const pid = String(product.id || product._id);
     const exists = wishlistIds.includes(pid);
     const optimistic = exists ? wishlistIds.filter((id) => id !== pid) : [...wishlistIds, pid];
@@ -4333,6 +4366,11 @@ function AppContent() {
           await fetchAdminData();
         }
         showToast("Logged in successfully!");
+        if (pendingAction) {
+          const act = pendingAction;
+          setPendingAction(null);
+          act();
+        }
       } else {
         setAuthError(data.error || "Login failed.");
       }
@@ -4357,6 +4395,11 @@ function AppContent() {
         await fetchCart(data.token);
         await syncWishlistOnLogin(data.token);
         showToast("Account created successfully!");
+        if (pendingAction) {
+          const act = pendingAction;
+          setPendingAction(null);
+          act();
+        }
       } else {
         setAuthError(data.error || "Registration failed.");
       }
@@ -4395,12 +4438,17 @@ function AppContent() {
     return null;
   };
 
-  const addToCart = async (product, size, quantity) => {
-    if (!currentUser) {
+  const addToCart = async (product, size, quantity, overrideToken = null) => {
+    const token = overrideToken || localStorage.getItem("umas:token");
+    if (!currentUser && !overrideToken) {
+      setPendingAction(() => async () => {
+        const freshToken = localStorage.getItem("umas:token");
+        if (freshToken) await addToCart(product, size, quantity, freshToken);
+      });
       setAuthOpen(true);
+      showToast("Please login to add items to your bag.");
       return;
     }
-    const token = localStorage.getItem("umas:token");
     try {
       const res = await fetch(`${API_BASE}/cart`, {
         method: "POST",
@@ -4653,8 +4701,27 @@ function AppContent() {
   };
 
   const openProduct = (product) => {
+    if (!currentUser) {
+      setPendingAction(() => () => {
+        setActiveProduct(product);
+        applyView("product");
+      });
+      setAuthOpen(true);
+      showToast("Please login to view product details.");
+      return;
+    }
     setActiveProduct(product);
-    setView("product");
+    applyView("product");
+  };
+
+  const openQuickView = (product) => {
+    if (!currentUser) {
+      setPendingAction(() => () => setQuickViewProduct(product));
+      setAuthOpen(true);
+      showToast("Please login to quick-view items.");
+      return;
+    }
+    setQuickViewProduct(product);
   };
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -4694,7 +4761,15 @@ function AppContent() {
             onOpenAuth={() => setAuthOpen(true)}
             onLogout={handleLogout}
             newLaunchesCount={Math.min(products.length, 5)}
-            onOpenNewLaunches={() => setShowNewLaunchesModal(true)}
+            onOpenNewLaunches={() => {
+              if (!currentUser) {
+                setPendingAction(() => () => setShowNewLaunchesModal(true));
+                setAuthOpen(true);
+                showToast("Please login to view new launches.");
+                return;
+              }
+              setShowNewLaunchesModal(true);
+            }}
             seasonalTheme={seasonalTheme}
             promoSettings={promoSettings}
             search={search}
@@ -4712,7 +4787,7 @@ function AppContent() {
             setView={setView}
             setCategoryFilter={setCategoryFilter}
             openProduct={openProduct}
-            onQuickView={(p) => setQuickViewProduct(p)}
+            onQuickView={openQuickView}
             onAddToCart={addToCart}
             wishlistIds={wishlistIds}
             onToggleWishlist={toggleWishlist}

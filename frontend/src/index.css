@@ -87,6 +87,14 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* Subtle luxury floral radial texture */
 .boutique-floral-bg {
   background-color: #fffbf7;

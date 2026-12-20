@@ -209,7 +209,7 @@ export function ShopView({
             <p className="text-xs sm:text-sm mt-1">Try adjusting your price range, category filter, or search term.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
             {filtered.map((p) => (
               <ProductCard
                 key={p.id}
@@ -346,7 +346,7 @@ export function SearchResultsView({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
             {results.map((p) => (
               <ProductCard
                 key={p.id}
@@ -425,7 +425,7 @@ export function WishlistView({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
             {wishlistedProducts.map((p) => (
               <ProductCard
                 key={p.id}
