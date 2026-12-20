@@ -1409,136 +1409,183 @@ export default function AdminDashboard({
                   return (
                     <>
                       {/* Laptop/PC Sticky Table */}
-                      <div className="hidden md:block max-h-[540px] overflow-y-auto border border-[#EAD7DD] rounded-xl">
-                        <table className="w-full text-left text-xs">
+                      <div className="hidden md:block max-h-[560px] overflow-auto border border-[#EAD7DD] rounded-xl">
+                        <table className="w-full text-left text-xs min-w-[760px]">
                           <thead className="bg-[#4F1229] text-[#E7CF93] uppercase font-bold sticky top-0 z-10">
                             <tr>
                               <th className="p-3.5">Product</th>
+                              <th className="p-3.5">Details &amp; Description</th>
                               <th className="p-3.5">Category</th>
-                              <th className="p-3.5">Price</th>
+                              <th className="p-3.5">Price / MRP</th>
                               <th className="p-3.5">Stock</th>
                               <th className="p-3.5">Status</th>
                               <th className="p-3.5 text-right">Actions</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#F4E8EC] bg-white">
-                            {filteredProducts.map((p) => (
-                              <tr key={p.id} className="hover:bg-[#FDF2F4]/40">
-                                <td className="p-3.5 font-bold flex items-center gap-3">
-                                  <img
-                                    src={getImageUrl(p.imageUrl) || "/images/cat-kurtis.jpg"}
-                                    alt={p.name}
-                                    className="w-10 h-10 object-cover rounded-lg border border-[#EAD7DD] shrink-0"
-                                  />
-                                  <div className="min-w-0">
-                                    <div className="text-[#23181C] truncate max-w-[200px]">{p.name}</div>
-                                    <div className="text-[10px] text-[#8A5A6B] font-mono">#{String(p.id).slice(-6)}</div>
-                                  </div>
-                                </td>
-                                <td className="p-3.5 text-[#5C4B51]">{p.category}</td>
-                                <td className="p-3.5 font-bold text-[#6D1D3A]">{inr(p.price)}</td>
-                                <td className="p-3.5">
-                                  {stockEditId === p.id ? (
-                                    <div className="flex items-center gap-1">
-                                      <input
-                                        type="number"
-                                        min="0"
-                                        value={stockEditVal}
-                                        onChange={(e) => setStockEditVal(e.target.value)}
-                                        className="w-16 border border-[#6D1D3A] rounded px-2 py-1 text-xs"
+                            {filteredProducts.map((p) => {
+                              const hasDesc = Boolean((p.description || p.desc || "").trim());
+                              const specCount = [p.fabric, p.color, p.pattern, p.occasion, p.fit, p.careInstructions].filter((v) => v && v !== "Not specified").length;
+                              return (
+                                <tr key={p.id} className="hover:bg-[#FDF2F4]/40 align-top">
+                                  <td className="p-3.5 font-bold">
+                                    <div className="flex items-center gap-3">
+                                      <img
+                                        src={getImageUrl(p.imageUrl) || "/images/cat-kurtis.jpg"}
+                                        alt={p.name}
+                                        className="w-11 h-11 object-cover rounded-lg border border-[#EAD7DD] shrink-0"
                                       />
-                                      <button onClick={() => handleSaveStock(p.id)} className="bg-emerald-600 text-white p-1 rounded">
-                                        <Check size={12} />
-                                      </button>
-                                      <button onClick={() => setStockEditId(null)} className="bg-stone-200 p-1 rounded">
-                                        <X size={12} />
-                                      </button>
+                                      <div className="min-w-0">
+                                        <div className="text-[#23181C] truncate max-w-[165px]">{p.name}</div>
+                                        <div className="text-[10px] text-[#8A5A6B] font-mono">#{String(p.id).slice(-6)}</div>
+                                        {p.sizes?.length > 0 && (
+                                          <div className="text-[10px] text-[#6B5860] mt-0.5 truncate max-w-[165px]">
+                                            Sizes: {p.sizes.join(", ")}
+                                          </div>
+                                        )}
+                                      </div>
                                     </div>
-                                  ) : (
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="font-bold">{p.stock}</span>
-                                      <button onClick={() => { setStockEditId(p.id); setStockEditVal(String(p.stock)); }} className="text-[#8A5A6B] hover:text-[#6D1D3A]">
-                                        <Edit2 size={12} />
-                                      </button>
+                                  </td>
+                                  <td className="p-3.5 max-w-[260px]">
+                                    <p className={`text-[11px] line-clamp-2 ${hasDesc ? "text-[#4A383F]" : "text-rose-600 italic"}`}>
+                                      {hasDesc ? (p.description || p.desc) : "Description missing — click Edit"}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1 mt-1.5">
+                                      {p.fabric && <span className="bg-[#FDF2F4] text-[#6D1D3A] px-1.5 py-0.5 rounded text-[10px] font-semibold">{p.fabric}</span>}
+                                      {p.color && <span className="bg-[#FFFBF7] border border-[#EAD7DD] text-[#5C4B51] px-1.5 py-0.5 rounded text-[10px]">{p.color}</span>}
+                                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${hasDesc && specCount >= 3 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+                                        {specCount}/6 Specs
+                                      </span>
                                     </div>
-                                  )}
-                                </td>
-                                <td className="p-3.5">
-                                  <span
-                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                      p.stock === 0 || p.status === "Out of Stock"
-                                        ? "bg-rose-100 text-rose-800"
-                                        : "bg-emerald-100 text-emerald-800"
-                                    }`}
-                                  >
-                                    {p.stock === 0 ? "Out of Stock" : p.status || "Available"}
-                                  </span>
-                                </td>
-                                <td className="p-3.5 text-right">
-                                  <div className="inline-flex gap-1.5">
-                                    <button onClick={() => saveProduct({ ...p, stock: p.stock + 10 })} className="bg-[#FDF2F4] text-[#6D1D3A] border border-[#E8CAD4] px-2.5 py-1 rounded-lg font-bold">
-                                      +10
-                                    </button>
-                                    <button
-                                      onClick={() => { setEditingProduct(p); setProductModalOpen(true); }}
-                                      className="bg-stone-100 text-[#23181C] px-2.5 py-1 rounded-lg font-bold"
+                                  </td>
+                                  <td className="p-3.5 text-[#5C4B51] whitespace-nowrap">{p.category}</td>
+                                  <td className="p-3.5 whitespace-nowrap">
+                                    <div className="font-bold text-[#6D1D3A]">{inr(p.price)}</div>
+                                    {Number(p.mrp) > Number(p.price) && (
+                                      <div className="text-[10px] text-[#8C7880] line-through">{inr(p.mrp)}</div>
+                                    )}
+                                  </td>
+                                  <td className="p-3.5 whitespace-nowrap">
+                                    {stockEditId === p.id ? (
+                                      <div className="flex items-center gap-1">
+                                        <input
+                                          type="number"
+                                          min="0"
+                                          value={stockEditVal}
+                                          onChange={(e) => setStockEditVal(e.target.value)}
+                                          className="w-16 border border-[#6D1D3A] rounded px-2 py-1 text-xs"
+                                        />
+                                        <button onClick={() => handleSaveStock(p.id)} className="bg-emerald-600 text-white p-1 rounded">
+                                          <Check size={12} />
+                                        </button>
+                                        <button onClick={() => setStockEditId(null)} className="bg-stone-200 p-1 rounded">
+                                          <X size={12} />
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-bold">{p.stock}</span>
+                                        <button onClick={() => { setStockEditId(p.id); setStockEditVal(String(p.stock)); }} className="text-[#8A5A6B] hover:text-[#6D1D3A]">
+                                          <Edit2 size={12} />
+                                        </button>
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="p-3.5 whitespace-nowrap">
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                        p.stock === 0 || p.status === "Out of Stock"
+                                          ? "bg-rose-100 text-rose-800"
+                                          : "bg-emerald-100 text-emerald-800"
+                                      }`}
                                     >
-                                      Edit
-                                    </button>
-                                    <button onClick={() => deleteProduct(p.id)} className="bg-rose-50 text-rose-700 p-1.5 rounded-lg">
-                                      <Trash2 size={13} />
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
+                                      {p.stock === 0 ? "Out of Stock" : p.status || "Available"}
+                                    </span>
+                                  </td>
+                                  <td className="p-3.5 text-right whitespace-nowrap">
+                                    <div className="inline-flex gap-1.5">
+                                      <button onClick={() => saveProduct({ ...p, stock: p.stock + 10 })} className="bg-[#FDF2F4] text-[#6D1D3A] border border-[#E8CAD4] px-2.5 py-1 rounded-lg font-bold">
+                                        +10
+                                      </button>
+                                      <button
+                                        onClick={() => { setEditingProduct(p); setProductModalOpen(true); }}
+                                        className="bg-[#4F1229] text-white px-2.5 py-1 rounded-lg font-bold"
+                                      >
+                                        Edit
+                                      </button>
+                                      <button onClick={() => deleteProduct(p.id)} className="bg-rose-50 text-rose-700 p-1.5 rounded-lg">
+                                        <Trash2 size={13} />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </div>
 
                       {/* Mobile & Tablet Cards */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
-                        {filteredProducts.map((p) => (
-                          <div key={p.id} className="bg-[#FFFBF7] border border-[#EAD7DD] rounded-2xl p-4 space-y-3">
-                            <div className="flex gap-3">
-                              <img
-                                src={getImageUrl(p.imageUrl) || "/images/cat-kurtis.jpg"}
-                                alt={p.name}
-                                className="w-14 h-14 object-cover rounded-xl border border-[#EAD7DD] shrink-0"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <span className="text-[10px] font-bold uppercase text-[#6D1D3A] bg-[#FDF2F4] px-2 py-0.5 rounded-full">
-                                  {p.category}
-                                </span>
-                                <div className="font-bold text-sm text-[#23181C] truncate mt-1">{p.name}</div>
-                                <div className="flex items-center gap-2 text-xs mt-0.5">
-                                  <span className="font-bold text-[#6D1D3A]">{inr(p.price)}</span>
-                                  <span className="text-[#6B5860]">• {p.stock} in stock</span>
+                        {filteredProducts.map((p) => {
+                          const hasDesc = Boolean((p.description || p.desc || "").trim());
+                          const specCount = [p.fabric, p.color, p.pattern, p.occasion, p.fit, p.careInstructions].filter((v) => v && v !== "Not specified").length;
+                          return (
+                            <div key={p.id} className="bg-[#FFFBF7] border border-[#EAD7DD] rounded-2xl p-3.5 space-y-2.5">
+                              <div className="flex gap-3">
+                                <img
+                                  src={getImageUrl(p.imageUrl) || "/images/cat-kurtis.jpg"}
+                                  alt={p.name}
+                                  className="w-14 h-16 object-cover rounded-xl border border-[#EAD7DD] shrink-0"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[9px] font-bold uppercase text-[#6D1D3A] bg-[#FDF2F4] px-2 py-0.5 rounded-full">
+                                      {p.category}
+                                    </span>
+                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${hasDesc && specCount >= 3 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+                                      {specCount}/6 Specs
+                                    </span>
+                                  </div>
+                                  <div className="font-bold text-sm text-[#23181C] truncate mt-1">{p.name}</div>
+                                  <div className="flex items-center gap-2 text-xs mt-0.5">
+                                    <span className="font-bold text-[#6D1D3A]">{inr(p.price)}</span>
+                                    {Number(p.mrp) > Number(p.price) && <span className="text-[10px] text-[#8C7880] line-through">{inr(p.mrp)}</span>}
+                                    <span className="text-[#6B5860]">• {p.stock} qty</span>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                            <div className="flex items-center justify-between gap-2 bg-white border border-[#EAD7DD] rounded-xl p-2">
-                              <span className="text-xs font-bold text-[#6B5860]">Stock:</span>
-                              <div className="flex items-center gap-1.5">
-                                <button onClick={() => saveProduct({ ...p, stock: Math.max(0, p.stock - 1) })} className="w-7 h-7 rounded-lg bg-[#FDF2F4] text-[#6D1D3A] font-bold">-</button>
-                                <span className="w-8 text-center text-xs font-bold">{p.stock}</span>
-                                <button onClick={() => saveProduct({ ...p, stock: p.stock + 1 })} className="w-7 h-7 rounded-lg bg-[#6D1D3A] text-white font-bold">+</button>
-                                <button onClick={() => saveProduct({ ...p, stock: p.stock + 10 })} className="px-2 py-1 rounded-lg bg-[#C9A24D] text-[#23181C] text-[10px] font-bold">+10</button>
+                              <p className={`text-[11px] line-clamp-2 ${hasDesc ? "text-[#5C4B51]" : "text-rose-600 italic"}`}>
+                                {hasDesc ? (p.description || p.desc) : "Description missing — tap Edit Details"}
+                              </p>
+                              <div className="flex flex-wrap gap-1 text-[10px]">
+                                {p.sizes?.length > 0 && <span className="bg-white border border-[#EAD7DD] px-2 py-0.5 rounded-full text-[#4A383F]">Sizes: {p.sizes.join(", ")}</span>}
+                                {p.fabric && <span className="bg-white border border-[#EAD7DD] px-2 py-0.5 rounded-full text-[#6D1D3A]">{p.fabric}</span>}
+                                {p.color && <span className="bg-white border border-[#EAD7DD] px-2 py-0.5 rounded-full text-[#5C4B51]">{p.color}</span>}
+                              </div>
+                              <div className="flex items-center justify-between gap-2 bg-white border border-[#EAD7DD] rounded-xl p-2">
+                                <span className="text-xs font-bold text-[#6B5860]">Stock:</span>
+                                <div className="flex items-center gap-1.5">
+                                  <button onClick={() => saveProduct({ ...p, stock: Math.max(0, p.stock - 1) })} className="w-7 h-7 rounded-lg bg-[#FDF2F4] text-[#6D1D3A] font-bold">-</button>
+                                  <span className="w-8 text-center text-xs font-bold">{p.stock}</span>
+                                  <button onClick={() => saveProduct({ ...p, stock: p.stock + 1 })} className="w-7 h-7 rounded-lg bg-[#6D1D3A] text-white font-bold">+</button>
+                                  <button onClick={() => saveProduct({ ...p, stock: p.stock + 10 })} className="px-2 py-1 rounded-lg bg-[#C9A24D] text-[#23181C] text-[10px] font-bold">+10</button>
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => { setEditingProduct(p); setProductModalOpen(true); }}
+                                  className="flex-1 bg-[#4F1229] text-white py-2 rounded-xl text-xs font-bold"
+                                >
+                                  Edit Details
+                                </button>
+                                <button onClick={() => deleteProduct(p.id)} className="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-2 rounded-xl text-xs font-bold">
+                                  Delete
+                                </button>
                               </div>
                             </div>
-                            <div className="flex gap-2">
-                              <button
-                                onClick={() => { setEditingProduct(p); setProductModalOpen(true); }}
-                                className="flex-1 bg-[#4F1229] text-white py-2 rounded-xl text-xs font-bold"
-                              >
-                                Edit Details
-                              </button>
-                              <button onClick={() => deleteProduct(p.id)} className="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-2 rounded-xl text-xs font-bold">
-                                Delete
-                              </button>
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </>
                   );

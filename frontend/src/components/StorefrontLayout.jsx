@@ -13,9 +13,9 @@ export function Toast({ message }) {
         backgroundColor: "var(--theme-primary-dark, #4F1229)",
         borderColor: "var(--theme-accent, #C9A24D)",
       }}
-      className="fixed bottom-20 md:bottom-7 left-1/2 -translate-x-1/2 z-[100] text-[#FFFBF7] border px-5 py-3 rounded-full shadow-2xl text-xs sm:text-sm tracking-wide flex items-center gap-2 max-w-[90vw]"
+      className="fixed bottom-16 md:bottom-7 left-1/2 -translate-x-1/2 z-[100] text-[#FFFBF7] border px-4 py-2 sm:px-5 sm:py-2.5 rounded-full shadow-xl text-[11px] sm:text-xs tracking-wide flex items-center gap-2 max-w-[92vw]"
     >
-      <Check size={16} className="text-[#E7CF93] shrink-0" />
+      <Check size={14} className="text-[#E7CF93] shrink-0" />
       <span className="truncate">{message}</span>
     </div>
   );
@@ -64,6 +64,7 @@ export function Nav({
   onOpenAuth,
   onLogout,
   seasonalTheme,
+  promoSettings,
   search = "",
   setSearch,
   categoryFilter,
@@ -123,25 +124,27 @@ export function Nav({
 
   return (
     <header className="sticky top-0 z-40 shadow-2xs">
-      {/* Top Announcement Bar (Theme-Reactive Contrast) */}
+      {/* Top Announcement Bar (Theme-Reactive Contrast & Free Shipping Info) */}
       <div
-        className={`${activeTheme.barClass || "bg-[#56132C] text-[#FFFBF7] border-[#C9A24D]/30"} text-[10px] sm:text-xs py-2 px-3 border-b transition-colors duration-300`}
+        className={`${activeTheme.barClass || "bg-[#56132C] text-[#FFFBF7] border-[#C9A24D]/30"} text-[10px] sm:text-xs py-1.5 sm:py-2 px-3 border-b transition-colors duration-300`}
       >
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center font-medium tracking-wide">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-0.5 text-center font-medium tracking-wide">
           {seasonalTheme && seasonalTheme !== "boutique" ? (
             <span className="inline-flex items-center gap-1.5 font-semibold">{activeTheme.announcement}</span>
+          ) : promoSettings?.tickerText ? (
+            <span className="inline-flex items-center gap-1.5 font-semibold">{promoSettings.tickerText}</span>
           ) : (
             <>
               <span className="inline-flex items-center gap-1.5">
-                <Truck size={13} className="text-[#E7CF93]" /> Free Shipping Above ₹999
+                <Truck size={12} className="text-[#E7CF93]" /> Free Shipping On All Orders
               </span>
               <span className="hidden sm:inline text-white/30">|</span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck size={13} className="text-[#E7CF93]" /> Secure Payments
+                <ShieldCheck size={12} className="text-[#E7CF93]" /> Secure Payments
               </span>
               <span className="hidden sm:inline text-white/30">|</span>
               <span className="inline-flex items-center gap-1.5">
-                <RotateCcw size={13} className="text-[#E7CF93]" /> Easy Returns
+                <RotateCcw size={12} className="text-[#E7CF93]" /> Easy 7-Day Returns
               </span>
             </>
           )}
@@ -153,28 +156,28 @@ export function Nav({
         style={{ borderColor: "var(--theme-border, #EAD7DD)" }}
         className="bg-white/95 backdrop-blur-md border-b transition-colors duration-300"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Boutique Emblem & Script Name */}
           <button
             onClick={() => handleNavClick("home", null)}
-            className="flex items-center gap-2.5 shrink-0 text-left group"
+            className="flex items-center gap-2 shrink-0 text-left group min-w-0"
           >
             <div
               style={{ borderColor: "var(--theme-accent, #C9A24D)" }}
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden border bg-[#FFFBF7] shadow-2xs shrink-0"
+              className="w-9 h-9 sm:w-11 sm:h-11 rounded-full overflow-hidden border bg-[#FFFBF7] shadow-2xs shrink-0"
             >
               <img src="/logo.png" alt="Uma's Fashion & Boutique" className="w-full h-full object-contain" />
             </div>
             <div className="flex flex-col leading-none">
               <span
                 style={{ color: "var(--theme-primary, #6D1D3A)" }}
-                className="font-serif italic text-2xl sm:text-[26px] font-bold tracking-tight"
+                className="font-serif italic text-xl sm:text-[26px] font-bold tracking-tight"
               >
                 Uma's
               </span>
               <span
                 style={{ color: "var(--theme-muted, #6B5860)" }}
-                className="text-[9px] sm:text-[10px] tracking-[0.18em] font-semibold mt-0.5"
+                className="text-[8px] sm:text-[10px] tracking-[0.14em] sm:tracking-[0.18em] font-semibold mt-0.5 whitespace-nowrap"
               >
                 Fashion &amp; Boutique
               </span>
@@ -194,29 +197,29 @@ export function Nav({
           </nav>
 
           {/* Right: Minimal Action Symbols (Search, Wishlist, Bag, Account/Login) */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
             <button
               onClick={() => setSearchOpen((v) => !v)}
               style={{ color: "var(--theme-primary, #6D1D3A)" }}
-              className="p-2 rounded-full hover:bg-[var(--theme-surface)] transition-colors"
+              className="p-1.5 sm:p-2 rounded-full hover:bg-[var(--theme-surface)] transition-colors"
               aria-label="Search Products"
               title="Search"
             >
-              <Search size={19} />
+              <Search size={18} />
             </button>
 
             <button
               onClick={() => handleNavClick("wishlist")}
               style={{ color: "var(--theme-primary, #6D1D3A)" }}
-              className="relative p-2 rounded-full hover:bg-[var(--theme-surface)] transition-colors"
+              className="relative p-1.5 sm:p-2 rounded-full hover:bg-[var(--theme-surface)] transition-colors"
               aria-label="Wishlist"
               title="Wishlist"
             >
-              <Heart size={19} className={wishlistCount > 0 ? "fill-current opacity-85" : ""} />
+              <Heart size={18} className={wishlistCount > 0 ? "fill-current opacity-85" : ""} />
               {wishlistCount > 0 && (
                 <span
                   style={{ backgroundColor: "var(--theme-primary, #6D1D3A)" }}
-                  className="absolute -top-0.5 -right-0.5 text-white text-[9px] font-bold rounded-full min-w-[16px] h-[16px] px-1 flex items-center justify-center"
+                  className="absolute -top-0.5 -right-0.5 text-white text-[9px] font-bold rounded-full min-w-[15px] h-[15px] px-1 flex items-center justify-center"
                 >
                   {wishlistCount}
                 </span>
@@ -226,14 +229,14 @@ export function Nav({
             <button
               onClick={() => handleNavClick("cart")}
               style={{ color: "var(--theme-primary, #6D1D3A)" }}
-              className="relative p-2 rounded-full hover:bg-[var(--theme-surface)] transition-colors"
+              className="relative p-1.5 sm:p-2 rounded-full hover:bg-[var(--theme-surface)] transition-colors"
               aria-label="Shopping Cart"
               title="Shopping Bag"
             >
-              <ShoppingBag size={19} />
+              <ShoppingBag size={18} />
               <span
                 style={{ backgroundColor: "var(--theme-primary, #6D1D3A)" }}
-                className="absolute -top-0.5 -right-0.5 text-white text-[9px] font-bold rounded-full min-w-[16px] h-[16px] px-1 flex items-center justify-center"
+                className="absolute -top-0.5 -right-0.5 text-white text-[9px] font-bold rounded-full min-w-[15px] h-[15px] px-1 flex items-center justify-center"
               >
                 {cartCount}
               </span>
@@ -248,7 +251,7 @@ export function Nav({
                     borderColor: "var(--theme-border, #EAD7DD)",
                     backgroundColor: "var(--theme-surface, #FDF2F4)",
                   }}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-xs font-semibold transition-all"
+                  className="flex items-center gap-1.5 p-1.5 sm:px-2.5 sm:py-1.5 rounded-full border text-xs font-semibold transition-all"
                   aria-label="Account Menu"
                 >
                   <User size={15} />

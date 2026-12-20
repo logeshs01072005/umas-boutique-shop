@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
-  Search, X, SlidersHorizontal, Heart, ShoppingBag, ArrowRight, Truck, Check,
+  Search, X, SlidersHorizontal, Heart, ArrowRight, Truck, Check,
   Sparkles, MapPin, Phone, Mail, Clock, Send, AlertCircle, ShieldCheck, Crown
 } from "lucide-react";
 import { ProductCard } from "./ProductComponents";

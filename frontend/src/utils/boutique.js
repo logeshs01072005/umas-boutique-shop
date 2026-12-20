@@ -120,6 +120,41 @@ export function isOrderPaid(order) {
   return pStatus === "paid" || pStatus === "completed" || pStatus === "success" || oStatus === "delivered";
 }
 
+export async function shareProduct(product, onToast) {
+  if (!product) return false;
+  const pid = product.id || product._id;
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const url = `${origin}/?product=${encodeURIComponent(pid || "")}`;
+  const title = `${product.name} — Uma's Fashion & Boutique`;
+  const text = `Check out ${product.name} (${inr(product.price)}) at Uma's Fashion & Boutique!`;
+
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title, text, url });
+      onToast?.("Shared product!");
+      return true;
+    } catch (err) {
+      if (err?.name === "AbortError") return false;
+    }
+  }
+
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      onToast?.("Product link copied to clipboard!");
+      return true;
+    }
+  } catch {
+    // Fallback below
+  }
+
+  if (typeof window !== "undefined") {
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener,noreferrer");
+    return true;
+  }
+  return false;
+}
+
 export async function uploadProofImage(file) {
   const token = localStorage.getItem("umas:token");
   if (!file || !token) return null;
@@ -144,7 +179,7 @@ export const SEASONAL_THEMES = {
   boutique: {
     name: "Signature Burgundy & Gold",
     icon: "🌺",
-    announcement: "Free Shipping Above ₹999  •  Secure Payments  •  Easy Returns",
+    announcement: "Free Shipping On All Orders  •  Secure Payments  •  Easy Returns",
     heroBadge: "TRADITION • STYLE • GRACE",
     heroTitle: "Uma's Fashion & Boutique",
     heroDesc: "Where Tradition Meets Modern Fashion",

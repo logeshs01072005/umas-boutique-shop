@@ -5,10 +5,10 @@ import {
   Clock, RotateCcw, Truck, ShieldCheck, Sliders,
   RefreshCw, FileText, CreditCard, Tag,
   Bell, Sparkles, CheckCircle, Printer, Download,
-  Ruler, MessageSquare, Check, Search, Heart, Eye, EyeOff, Gift
+  Ruler, MessageSquare, Check, Search, Heart, Eye, EyeOff, Gift, Share2
 } from "lucide-react";
 import ImageCropModal from "./components/ImageCropModal";
-import { ProductArt, RatingStars, QuickViewModal } from "./components/ProductComponents";
+import { ProductArt, ProductCard, RatingStars, QuickViewModal } from "./components/ProductComponents";
 import { Toast, Nav, MobileBottomNav, Footer } from "./components/StorefrontLayout";
 import HomeView from "./components/HomeView";
 import { ShopView, SearchResultsView, WishlistView, OrderTrackingPage, AboutView, ContactView } from "./components/ShopAndPages";
@@ -17,7 +17,7 @@ const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 import {
   API_BASE, WHATSAPP_NUMBER, SIZE_GUIDE_CM, DEFAULT_CATEGORIES, SEASONAL_THEMES,
   inr, formatDateTime, discountPct, getImageUrl, calculateEstimatedDelivery,
-  isOrderPaid, uploadProofImage
+  isOrderPaid, uploadProofImage, shareProduct
 } from "./utils/boutique";
 
 /* -------------------------- Size Guide Modal (CM / Inches) -------------------------- */
@@ -98,7 +98,20 @@ function SpecRow({ label, value }) {
   );
 }
 
-function ProductDetailView({ product, addToCart, setView, currentUser, isWishlisted = false, onToggleWishlist, onZoomImage }) {
+function ProductDetailView({
+  product,
+  allProducts = [],
+  addToCart,
+  setView,
+  openProduct,
+  onQuickView,
+  currentUser,
+  isWishlisted = false,
+  wishlistIds = [],
+  onToggleWishlist,
+  onZoomImage,
+  showToast,
+}) {
   const [size, setSize] = useState(product.sizes && product.sizes[0] ? product.sizes[0] : "Free Size");
   const [qty, setQty] = useState(1);
   const [reviews, setReviews] = useState([]);
@@ -107,11 +120,54 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
   const [editingReview, setEditingReview] = useState(null);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [productInfoTab, setProductInfoTab] = useState("all");
+  const [sharedOk, setSharedOk] = useState(false);
 
   const pct = discountPct(product.price, product.mrp);
   const savings = Number(product.mrp) > Number(product.price) ? Number(product.mrp) - Number(product.price) : 0;
   const delivery = calculateEstimatedDelivery();
   const isOutOfStock = product.status === "Out of Stock" || product.stock <= 0 || product.status === "Unavailable";
+
+  const similarProducts = useMemo(() => {
+    const pid = String(product.id || product._id || "");
+    const tokenize = (str) =>
+      String(str || "")
+        .toLowerCase()
+        .split(/[\s,&/•-]+/)
+        .filter((w) => w.length > 2 && !["and", "with", "the", "for", "not", "specified"].includes(w));
+
+    const baseColors = new Set(tokenize(product.color));
+    const basePatterns = new Set(tokenize(`${product.pattern || ""} ${product.style || ""}`));
+    const baseFabrics = new Set(tokenize(product.fabric));
+
+    const scored = (allProducts || [])
+      .filter((item) => String(item.id || item._id || "") !== pid)
+      .map((item) => {
+        let score = 0;
+        const reasons = [];
+        if (item.category && product.category && item.category === product.category) {
+          score += 5;
+          reasons.push(`Similar ${item.category}`);
+        }
+        const colorOverlap = tokenize(item.color).filter((w) => baseColors.has(w));
+        if (colorOverlap.length > 0) {
+          score += colorOverlap.length * 4;
+          reasons.unshift("Same Color");
+        }
+        const patternOverlap = tokenize(`${item.pattern || ""} ${item.style || ""}`).filter((w) => basePatterns.has(w));
+        if (patternOverlap.length > 0) {
+          score += patternOverlap.length * 3;
+          reasons.unshift("Same Pattern");
+        }
+        const fabricOverlap = tokenize(item.fabric).filter((w) => baseFabrics.has(w));
+        if (fabricOverlap.length > 0) {
+          score += fabricOverlap.length * 2;
+        }
+        return { item, score, reason: reasons.slice(0, 2).join(" • ") || "Recommended Style" };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    return scored.slice(0, 6);
+  }, [allProducts, product]);
 
   useEffect(() => {
     fetchReviews();
@@ -183,9 +239,28 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
                 tag={product.tag}
                 status={product.status}
                 imageUrl={product.imageUrl}
-                size="h-[400px] sm:h-[480px]"
+                size="h-[300px] sm:h-[440px] lg:h-[480px]"
                 discountPercent={pct}
               />
+              {/* Floating Share Button on Main Product Image */}
+              <button
+                type="button"
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  const ok = await shareProduct(product, showToast);
+                  if (ok) {
+                    setSharedOk(true);
+                    setTimeout(() => setSharedOk(false), 1800);
+                  }
+                }}
+                aria-label="Share Product"
+                title="Share Product"
+                style={sharedOk ? { backgroundColor: "#059669", color: "#fff" } : { color: "var(--theme-primary, #6D1D3A)" }}
+                className="absolute top-5 right-5 z-20 bg-white/95 border border-[#EAD7DD] px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider hover:scale-105 transition-all"
+              >
+                {sharedOk ? <Check size={13} /> : <Share2 size={13} />}
+                <span>{sharedOk ? "Copied" : "Share"}</span>
+              </button>
               {product.imageUrl && (
                 <span className="absolute bottom-5 right-5 bg-white/95 text-[#23181C] border border-[#EAD7DD] text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5">
                   <Search size={12} /> Tap to Zoom
@@ -211,7 +286,7 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
           </div>
 
           {/* Right: Purchase & Detailed Product Summary */}
-          <div className="lg:col-span-7 bg-white border rounded-3xl p-6 sm:p-8 shadow-sm space-y-5" style={{ borderColor: "var(--theme-border, #EAD7DD)" }}>
+          <div className="lg:col-span-7 bg-white border rounded-3xl p-4 sm:p-8 shadow-sm space-y-4 sm:space-y-5" style={{ borderColor: "var(--theme-border, #EAD7DD)" }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", color: "var(--theme-primary, #6D1D3A)" }}
@@ -573,6 +648,57 @@ function ProductDetailView({ product, addToCart, setView, currentUser, isWishlis
           </div>
         </div>
 
+        {/* ==================== SIMILAR STYLES & MATCHING COLOR / PATTERN (AMAZON-STYLE) ==================== */}
+        {similarProducts.length > 0 && (
+          <div className="mt-14 border-t pt-10" style={{ borderColor: "var(--theme-border, #EAD7DD)" }}>
+            <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+              <div>
+                <span
+                  style={{ color: "var(--theme-primary, #6D1D3A)" }}
+                  className="text-[11px] uppercase tracking-[0.22em] font-bold block"
+                >
+                  Compare Similar Items
+                </span>
+                <h2 style={{ color: "var(--theme-primary-dark, #4F1229)" }} className="font-serif text-2xl sm:text-3xl font-bold mt-0.5">
+                  Similar Styles, Colors &amp; Patterns
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setView("shop")}
+                style={{ color: "var(--theme-primary, #6D1D3A)" }}
+                className="text-xs font-bold uppercase tracking-wider hover:underline flex items-center gap-1"
+              >
+                Explore All <ArrowRight size={14} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+              {similarProducts.slice(0, 4).map(({ item, reason }) => (
+                <div key={item.id || item._id} className="flex flex-col gap-1.5">
+                  <span
+                    style={{ backgroundColor: "var(--theme-surface, #FDF2F4)", color: "var(--theme-primary, #6D1D3A)", borderColor: "var(--theme-border, #EAD7DD)" }}
+                    className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border w-fit truncate max-w-full"
+                  >
+                    {reason}
+                  </span>
+                  <ProductCard
+                    product={item}
+                    onOpen={(p) => {
+                      openProduct?.(p);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    onQuickView={onQuickView}
+                    onAddToCart={addToCart}
+                    isWishlisted={wishlistIds.includes(String(item.id || item._id))}
+                    onToggleWishlist={onToggleWishlist}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Customer Reviews Section */}
         <div className="mt-14 border-t pt-10" style={{ borderColor: "var(--theme-border, #EAD7DD)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -923,13 +1049,13 @@ function ProductFormModal({ product, onClose, onSave, categories = DEFAULT_CATEG
       )}
       <div className="bg-white border border-stone-200 text-stone-900 rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Fixed Header */}
-        <div className="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between shrink-0 bg-stone-50 rounded-t-2xl">
+        <div className="p-4 sm:p-5 border-b border-[#EAD7DD] flex items-center justify-between shrink-0 bg-[#FDF2F4] rounded-t-2xl">
           <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-700">Storefront Product Management</span>
-            <h2 className="font-serif text-xl sm:text-2xl text-stone-900 font-bold mt-0.5">{form.id ? "Edit Product Details" : "Add New Product"}</h2>
-            <p className="text-stone-500 text-xs">Fill in product details to publish to your boutique catalog.</p>
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#6D1D3A]">Boutique Product Management</span>
+            <h2 className="font-serif text-xl sm:text-2xl text-[#4F1229] font-bold mt-0.5">{form.id ? "Edit Product Details" : "Add New Product"}</h2>
+            <p className="text-[#6B5860] text-xs">Update pricing, stock, sizes, description &amp; specifications.</p>
           </div>
-          <button onClick={onClose} className="p-2 text-stone-400 hover:text-stone-700 rounded-full hover:bg-stone-200 transition-colors">
+          <button onClick={onClose} className="p-2 text-[#6B5860] hover:text-[#6D1D3A] rounded-full hover:bg-white transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -1317,15 +1443,15 @@ function ProductFormModal({ product, onClose, onSave, categories = DEFAULT_CATEG
           </div>
 
           {/* Sticky Bottom Action Bar */}
-          <div className="p-4 border-t border-stone-200 shrink-0 bg-stone-50 rounded-b-2xl flex items-center justify-between gap-3 z-10">
-            <span className="text-xs text-stone-500 font-medium hidden sm:inline">
-              {form.id ? `Editing Product #${form.id}` : "Ready to add to store"}
+          <div className="p-4 border-t border-[#EAD7DD] shrink-0 bg-[#FFFBF7] rounded-b-2xl flex items-center justify-between gap-3 z-10">
+            <span className="text-xs text-[#6B5860] font-medium hidden sm:inline">
+              {form.id ? `Editing Product #${String(form.id).slice(-6)}` : "Ready to publish to boutique"}
             </span>
             <div className="flex items-center gap-2.5 ml-auto">
-              <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl text-stone-600 hover:bg-stone-200 text-xs font-bold transition-colors">
+              <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-full text-[#5C4B51] hover:bg-[#FDF2F4] border border-[#EAD7DD] text-xs font-bold transition-colors">
                 Cancel
               </button>
-              <button type="submit" disabled={saving || uploading} className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold px-7 py-2.5 rounded-xl text-xs transition-colors shadow-md">
+              <button type="submit" disabled={saving || uploading} className="bg-[#6D1D3A] hover:bg-[#4F1229] text-white font-extrabold px-7 py-2.5 rounded-full text-xs transition-colors shadow-md">
                 {saving ? "Saving Product..." : form.id ? "Update Product" : "Publish Product"}
               </button>
             </div>
@@ -1343,99 +1469,104 @@ function CartView({ cart, updateQty, removeItem, setView, subtotal }) {
   const savings = Math.max(0, totalMrp - subtotal);
 
   return (
-    <div className="boutique-floral-bg min-h-[75vh] py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-[#EAD7DD] rounded-3xl p-6 shadow-xs">
-          <div>
-            <span className="text-[10px] uppercase tracking-[0.24em] font-bold text-[#8A5A6B]">Boutique Shopping Bag</span>
-            <h1 className="font-serif text-3xl text-[#4F1229] font-bold mt-0.5">
+    <div style={{ backgroundColor: "var(--theme-page-bg, #FFFBF7)" }} className="min-h-[75vh] py-6 sm:py-10 px-3 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
+        <div className="flex items-center justify-between gap-3 bg-white border border-[#EAD7DD] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
+          <div className="min-w-0">
+            <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#8A5A6B]">Boutique Shopping Bag</span>
+            <h1 className="font-serif text-xl sm:text-3xl text-[#4F1229] font-bold mt-0.5 truncate">
               Your Cart ({cart.reduce((s, i) => s + i.quantity, 0)})
             </h1>
           </div>
           <button
             onClick={() => setView("shop")}
-            className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#FDF2F4] hover:bg-[#6D1D3A] text-[#6D1D3A] hover:text-white border border-[#E8CAD4] text-xs font-bold uppercase tracking-wider transition-colors"
+            className="inline-flex items-center justify-center px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-[#FDF2F4] hover:bg-[#6D1D3A] text-[#6D1D3A] hover:text-white border border-[#E8CAD4] text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-colors shrink-0"
           >
-            Continue Shopping
+            Shop More
           </button>
         </div>
 
         {cart.length === 0 ? (
-          <div className="bg-white border border-[#EAD7DD] rounded-3xl text-center py-20 px-6 space-y-4 shadow-xs">
-            <div className="w-16 h-16 rounded-full bg-[#FDF2F4] text-[#6D1D3A] border border-[#E8CAD4] flex items-center justify-center mx-auto">
-              <ShoppingBag size={28} />
+          <div className="bg-white border border-[#EAD7DD] rounded-3xl text-center py-14 sm:py-20 px-5 space-y-4 shadow-xs">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#FDF2F4] text-[#6D1D3A] border border-[#E8CAD4] flex items-center justify-center mx-auto">
+              <ShoppingBag size={26} />
             </div>
-            <h2 className="font-serif text-2xl text-[#4F1229] font-bold">Your Shopping Bag Is Empty</h2>
+            <h2 className="font-serif text-xl sm:text-2xl text-[#4F1229] font-bold">Your Shopping Bag Is Empty</h2>
             <p className="text-xs sm:text-sm text-[#6B5860] max-w-md mx-auto">
               Explore our curated Kurtis, Kanjivaram Sarees, Bridal Lehengas, and Western Wear to add your favorite styles.
             </p>
             <button
               onClick={() => setView("shop")}
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#6D1D3A] hover:bg-[#55142C] text-white text-xs font-bold uppercase tracking-wider shadow-md transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#6D1D3A] hover:bg-[#55142C] text-white text-xs font-bold uppercase tracking-wider shadow-md transition-colors"
             >
               Explore Boutique <ArrowRight size={15} />
             </button>
           </div>
         ) : (
-          <div className="grid lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 flex flex-col gap-4">
+          <div className="grid lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+            <div className="lg:col-span-7 flex flex-col gap-3">
               {cart.map((item) => (
-                <div key={item.cartItemId} className="flex flex-col sm:flex-row gap-4 bg-white border border-[#EAD7DD] rounded-2xl p-4 shadow-2xs hover:border-[#C9A24D]/70 transition-colors">
-                  <div className="w-full sm:w-28 shrink-0">
-                    <ProductArt category={item.category} imageUrl={item.imageUrl} size="h-44 sm:h-28" />
+                <div
+                  key={item.cartItemId}
+                  className="flex flex-row gap-3 sm:gap-4 bg-white border border-[#EAD7DD] rounded-2xl p-3 sm:p-4 shadow-2xs hover:border-[#C9A24D]/70 transition-colors"
+                >
+                  <div className="w-20 sm:w-24 shrink-0">
+                    <ProductArt category={item.category} imageUrl={item.imageUrl} size="h-24 sm:h-28" showStatusTag={false} />
                   </div>
-                  <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] uppercase tracking-widest font-bold text-[#8A5A6B]">{item.category}</span>
-                      <div className="font-serif text-lg text-[#23181C] font-bold truncate">{item.name}</div>
-                      <div className="text-xs text-[#6B5860] mt-0.5">
-                        Size: <strong className="text-[#6D1D3A]">{item.size}</strong>
+                  <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[9px] sm:text-[10px] uppercase tracking-widest font-bold text-[#8A5A6B]">{item.category}</span>
+                        <div className="font-serif text-sm sm:text-base text-[#23181C] font-bold truncate">{item.name}</div>
+                        <div className="text-[11px] text-[#6B5860]">
+                          Size: <strong className="text-[#6D1D3A]">{item.size}</strong>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-sm sm:text-base font-bold text-[#6D1D3A]">{inr(item.price * item.quantity)}</div>
+                        {Number(item.mrp) > Number(item.price) && (
+                          <div className="text-[10px] sm:text-xs text-[#9E8B92] line-through">{inr(item.mrp * item.quantity)}</div>
+                        )}
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-3 pt-1">
+                    <div className="flex items-center justify-between gap-2 pt-1">
                       <div className="flex items-center border border-[#E5D5DA] bg-[#FFFBF7] rounded-full overflow-hidden">
                         <button
                           onClick={() => updateQty(item.cartItemId, Math.max(1, item.quantity - 1))}
-                          className="p-2 text-[#6D1D3A] hover:bg-[#FDF2F4]"
+                          className="p-1.5 sm:p-2 text-[#6D1D3A] hover:bg-[#FDF2F4]"
                           aria-label="Decrease quantity"
                         >
-                          <Minus size={12} />
+                          <Minus size={11} />
                         </button>
-                        <span className="w-8 text-center text-xs font-bold text-[#23181C]">{item.quantity}</span>
+                        <span className="w-6 sm:w-8 text-center text-xs font-bold text-[#23181C]">{item.quantity}</span>
                         <button
                           onClick={() => updateQty(item.cartItemId, item.quantity + 1)}
-                          className="p-2 text-[#6D1D3A] hover:bg-[#FDF2F4]"
+                          className="p-1.5 sm:p-2 text-[#6D1D3A] hover:bg-[#FDF2F4]"
                           aria-label="Increase quantity"
                         >
-                          <Plus size={12} />
+                          <Plus size={11} />
                         </button>
                       </div>
                       <button
                         onClick={() => removeItem(item.cartItemId)}
-                        className="text-rose-700 hover:text-rose-800 hover:bg-rose-50 px-2.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                        className="text-rose-700 hover:text-rose-800 hover:bg-rose-50 px-2 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
                       >
-                        <Trash2 size={14} /> Remove
+                        <Trash2 size={13} /> Remove
                       </button>
                     </div>
-                  </div>
-                  <div className="sm:text-right flex sm:flex-col justify-between sm:justify-start items-baseline sm:items-end gap-1 border-t sm:border-t-0 border-[#F4E8EC] pt-2 sm:pt-0">
-                    <div className="text-base font-bold text-[#6D1D3A]">{inr(item.price * item.quantity)}</div>
-                    {Number(item.mrp) > Number(item.price) && (
-                      <div className="text-xs text-[#9E8B92] line-through">{inr(item.mrp * item.quantity)}</div>
-                    )}
                   </div>
                 </div>
               ))}
             </div>
 
             {/* Order Price Summary */}
-            <div className="lg:col-span-5 bg-white border border-[#EAD7DD] rounded-3xl p-6 shadow-sm space-y-4">
-              <div className="border-b border-[#F4E8EC] pb-3">
-                <h2 className="font-serif text-xl text-[#4F1229] font-bold">Order Summary</h2>
+            <div className="lg:col-span-5 bg-white border border-[#EAD7DD] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
+              <div className="border-b border-[#F4E8EC] pb-2.5">
+                <h2 className="font-serif text-lg sm:text-xl text-[#4F1229] font-bold">Order Summary</h2>
                 <p className="text-[11px] text-[#6B5860]">Complimentary Pan-India express shipping included</p>
               </div>
 
-              <div className="space-y-2.5 text-sm">
+              <div className="space-y-2 text-xs sm:text-sm">
                 <div className="flex justify-between text-[#5C4B51]">
                   <span>Bag MRP</span>
                   <span>{inr(totalMrp)}</span>
@@ -1447,24 +1578,24 @@ function CartView({ cart, updateQty, removeItem, setView, subtotal }) {
                   </div>
                 )}
                 <div className="flex justify-between text-[#5C4B51]">
-                  <span>Express Delivery</span>
+                  <span>Shipping Charges</span>
                   <span className="text-emerald-700 font-bold uppercase">FREE</span>
                 </div>
               </div>
 
-              <div className="flex justify-between items-baseline font-bold text-[#23181C] text-lg border-t border-[#EAD7DD] pt-4">
+              <div className="flex justify-between items-baseline font-bold text-[#23181C] text-base sm:text-lg border-t border-[#EAD7DD] pt-3">
                 <span>Total Payable</span>
-                <span className="text-[#6D1D3A] font-serif text-2xl">{inr(subtotal)}</span>
+                <span className="text-[#6D1D3A] font-serif text-xl sm:text-2xl">{inr(subtotal)}</span>
               </div>
 
-              <div className="bg-[#FDF2F4] border border-[#E8CAD4] rounded-2xl p-3 text-[11px] text-[#6D1D3A] flex items-center gap-2">
-                <Gift size={15} className="text-[#C9A24D] shrink-0" />
+              <div className="bg-[#FDF2F4] border border-[#E8CAD4] rounded-xl p-2.5 text-[11px] text-[#6D1D3A] flex items-center gap-2">
+                <Gift size={14} className="text-[#C9A24D] shrink-0" />
                 <span>Free Gift Wrapping &amp; 7-Day Easy Returns included with every order.</span>
               </div>
 
               <button
                 onClick={() => setView("checkout")}
-                className="w-full bg-[#6D1D3A] hover:bg-[#55142C] text-white font-bold text-xs uppercase tracking-[0.15em] py-4 rounded-full shadow-lg shadow-[#6D1D3A]/20 transition-all flex items-center justify-center gap-2"
+                className="w-full bg-[#6D1D3A] hover:bg-[#55142C] text-white font-bold text-xs uppercase tracking-[0.15em] py-3.5 rounded-full shadow-lg shadow-[#6D1D3A]/20 transition-all flex items-center justify-center gap-2"
               >
                 Proceed to Checkout <ArrowRight size={15} />
               </button>
@@ -3943,6 +4074,20 @@ function AppContent() {
     await fetchProducts();
     await fetchPromoSettings();
 
+    if (typeof window !== "undefined") {
+      const sharedId = new URLSearchParams(window.location.search).get("product");
+      if (sharedId) {
+        try {
+          const pRes = await fetch(`${API_BASE}/products/${encodeURIComponent(sharedId)}`);
+          const pData = await pRes.json();
+          if (pRes.ok && pData.product) {
+            setActiveProduct(pData.product);
+            setView("product");
+          }
+        } catch {}
+      }
+    }
+
     const token = localStorage.getItem("umas:token");
     if (token) {
       await fetchMe(token);
@@ -4619,13 +4764,19 @@ function AppContent() {
         )}
         {view === "product" && activeProduct && (
           <ProductDetailView
+            key={activeProduct.id || activeProduct._id}
             product={activeProduct}
+            allProducts={products}
             addToCart={addToCart}
             setView={setView}
+            openProduct={openProduct}
+            onQuickView={(p) => setQuickViewProduct(p)}
             currentUser={currentUser}
             isWishlisted={wishlistIds.includes(String(activeProduct.id || activeProduct._id))}
+            wishlistIds={wishlistIds}
             onToggleWishlist={toggleWishlist}
             onZoomImage={(img) => setFullZoomImage(img)}
+            showToast={showToast}
           />
         )}
         {view === "cart" && <CartView cart={cart} updateQty={updateQty} removeItem={removeItem} setView={setView} subtotal={subtotal} />}
