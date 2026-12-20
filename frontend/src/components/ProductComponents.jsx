@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Heart, ShoppingBag, Eye, Star, X, Plus, Minus, ArrowRight, Check, Sparkles, ShieldCheck, Truck, Share2 } from "lucide-react";
-import { discountPct, getCategoryFallbackImage, getImageUrl, inr, shareProduct } from "../utils/boutique";
+import { Heart, ShoppingBag, Eye, Star, X, Plus, Minus, ArrowRight, Check, Sparkles, ShieldCheck, Truck } from "lucide-react";
+import { discountPct, getCategoryFallbackImage, getImageUrl, inr } from "../utils/boutique";
 
 export function ProductArt({ category, tag, status, imageUrl, size = "h-64", showStatusTag = true, discountPercent = 0 }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -76,20 +76,10 @@ export function ProductCard({
   isWishlisted = false,
   onToggleWishlist,
 }) {
-  const [sharedOk, setSharedOk] = useState(false);
   const pct = discountPct(product.price, product.mrp);
   const isOutOfStock = product.status === "Out of Stock" || product.status === "Unavailable" || Number(product.stock) <= 0;
   const defaultSize = product.sizes && product.sizes.length > 0 ? product.sizes[0] : "Free Size";
   const displayRating = Number(product.avgRating) > 0 ? Number(product.avgRating) : 4.8;
-
-  const handleShare = async (e) => {
-    e.stopPropagation();
-    const ok = await shareProduct(product);
-    if (ok) {
-      setSharedOk(true);
-      setTimeout(() => setSharedOk(false), 1800);
-    }
-  };
 
   return (
     <div
@@ -97,7 +87,7 @@ export function ProductCard({
       style={{ borderColor: "var(--theme-border, #EFE2E6)" }}
       className="group relative flex flex-col h-full rounded-2xl bg-white hover:border-[var(--theme-accent)] p-2 sm:p-3 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer hover:-translate-y-1"
     >
-      {/* Image Container + Floating Heart, Share & Quick View */}
+      {/* Image Container + Clean Floating Heart & Hover Quick View */}
       <div className="relative">
         <ProductArt
           category={product.category}
@@ -109,44 +99,28 @@ export function ProductCard({
           discountPercent={pct}
         />
 
-        {/* Top-Right Floating Action Stack: Wishlist Heart + Share */}
-        <div className="absolute top-2.5 right-2.5 z-20 flex flex-col gap-1.5">
-          {onToggleWishlist && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleWishlist(product);
-              }}
-              aria-label={isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
-              title={isWishlisted ? "Remove from Wishlist" : "Save to Wishlist"}
-              style={
-                isWishlisted
-                  ? { backgroundColor: "var(--theme-primary, #6D1D3A)", color: "#fff" }
-                  : { color: "var(--theme-primary, #6D1D3A)" }
-              }
-              className={`w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-all duration-200 ${
-                isWishlisted ? "scale-105" : "bg-white/95 hover:scale-105"
-              }`}
-            >
-              <Heart size={15} className={isWishlisted ? "fill-white" : ""} />
-            </button>
-          )}
+        {/* Single Top-Right Wishlist Heart Icon (Share lives inside Product Detail to avoid card congestion) */}
+        {onToggleWishlist && (
           <button
             type="button"
-            onClick={handleShare}
-            aria-label="Share Product"
-            title="Share Product"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWishlist(product);
+            }}
+            aria-label={isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
+            title={isWishlisted ? "Remove from Wishlist" : "Save to Wishlist"}
             style={
-              sharedOk
-                ? { backgroundColor: "#059669", color: "#fff" }
+              isWishlisted
+                ? { backgroundColor: "var(--theme-primary, #6D1D3A)", color: "#fff" }
                 : { color: "var(--theme-primary, #6D1D3A)" }
             }
-            className="w-8 h-8 rounded-full bg-white/95 hover:scale-105 flex items-center justify-center shadow-sm transition-all duration-200"
+            className={`absolute top-2 right-2 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shadow-sm transition-all duration-200 ${
+              isWishlisted ? "scale-105" : "bg-white/95 hover:scale-105"
+            }`}
           >
-            {sharedOk ? <Check size={14} /> : <Share2 size={14} />}
+            <Heart size={14} className={isWishlisted ? "fill-white" : ""} />
           </button>
-        </div>
+        )}
 
         {/* Subtle Quick View Trigger on Hover */}
         {onQuickView && (

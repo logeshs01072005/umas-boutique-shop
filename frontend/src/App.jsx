@@ -1503,22 +1503,22 @@ function CartView({ cart, updateQty, removeItem, setView, subtotal }) {
             </button>
           </div>
         ) : (
-          <div className="grid lg:grid-cols-12 gap-5 lg:gap-8 items-start">
-            <div className="lg:col-span-7 flex flex-col gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+            <div className="lg:col-span-7 min-w-0 w-full flex flex-col gap-3">
               {cart.map((item) => (
                 <div
                   key={item.cartItemId}
-                  className="flex flex-row gap-3 sm:gap-4 bg-white border border-[#EAD7DD] rounded-2xl p-3 sm:p-4 shadow-2xs hover:border-[#C9A24D]/70 transition-colors"
+                  className="w-full min-w-0 flex flex-row gap-3 sm:gap-4 bg-white border border-[#EAD7DD] rounded-2xl p-3 sm:p-4 shadow-2xs hover:border-[#C9A24D]/70 transition-colors overflow-hidden"
                 >
                   <div className="w-20 sm:w-24 shrink-0">
                     <ProductArt category={item.category} imageUrl={item.imageUrl} size="h-24 sm:h-28" showStatusTag={false} />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="min-w-0 flex-1">
                         <span className="text-[9px] sm:text-[10px] uppercase tracking-widest font-bold text-[#8A5A6B]">{item.category}</span>
-                        <div className="font-serif text-sm sm:text-base text-[#23181C] font-bold truncate">{item.name}</div>
-                        <div className="text-[11px] text-[#6B5860]">
+                        <div className="font-serif text-sm sm:text-base text-[#23181C] font-bold line-clamp-2 break-words leading-snug">{item.name}</div>
+                        <div className="text-[11px] text-[#6B5860] mt-0.5">
                           Size: <strong className="text-[#6D1D3A]">{item.size}</strong>
                         </div>
                       </div>
@@ -1560,7 +1560,7 @@ function CartView({ cart, updateQty, removeItem, setView, subtotal }) {
             </div>
 
             {/* Order Price Summary */}
-            <div className="lg:col-span-5 bg-white border border-[#EAD7DD] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
+            <div className="lg:col-span-5 min-w-0 w-full bg-white border border-[#EAD7DD] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-3.5 sm:space-y-4">
               <div className="border-b border-[#F4E8EC] pb-2.5">
                 <h2 className="font-serif text-lg sm:text-xl text-[#4F1229] font-bold">Order Summary</h2>
                 <p className="text-[11px] text-[#6B5860]">Complimentary Pan-India express shipping included</p>
@@ -1715,17 +1715,17 @@ function CheckoutView({ cart, subtotal, currentUser, onOpenAuth, placeOrder, set
   };
 
   return (
-    <div className="boutique-floral-bg min-h-[75vh] py-10 px-4 sm:px-6 lg:px-8">
+    <div className="boutique-floral-bg min-h-[75vh] pt-6 pb-24 sm:py-10 px-3 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
-        <div className="flex items-center justify-between mb-6 bg-white border border-[#EAD7DD] rounded-2xl px-5 py-4 shadow-2xs">
-          <button onClick={() => setView("cart")} className="text-xs uppercase tracking-wider text-[#6D1D3A] hover:underline font-bold">
+        <div className="flex items-center justify-between gap-2 mb-6 bg-white border border-[#EAD7DD] rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 shadow-2xs">
+          <button onClick={() => setView("cart")} className="text-xs uppercase tracking-wider text-[#6D1D3A] hover:underline font-bold shrink-0">
             ← Back to Cart
           </button>
-          <div className="text-xs uppercase tracking-[0.22em] font-bold text-[#4F1229]">Secure Boutique Checkout</div>
+          <div className="text-[11px] sm:text-xs uppercase tracking-[0.18em] font-bold text-[#4F1229] truncate">Secure Boutique Checkout</div>
         </div>
 
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7 flex flex-col gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          <div className="lg:col-span-7 min-w-0 w-full flex flex-col gap-6">
             {/* Shipping Form */}
             <div className="bg-white border border-[#EAD7DD] rounded-3xl p-6 shadow-xs space-y-4">
               <div className="border-b border-[#F4E8EC] pb-3">
@@ -1821,7 +1821,7 @@ function CheckoutView({ cart, subtotal, currentUser, onOpenAuth, placeOrder, set
           </div>
 
           {/* Right Order Summary */}
-          <div className="lg:col-span-5 bg-white border border-[#EAD7DD] rounded-3xl p-6 shadow-sm space-y-4">
+          <div className="lg:col-span-5 min-w-0 w-full bg-white border border-[#EAD7DD] rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
             <h2 className="font-serif text-xl text-[#4F1229] font-bold border-b border-[#F4E8EC] pb-3">Order Summary</h2>
             <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
               {cart.map((item) => (
@@ -4940,7 +4940,7 @@ function AppContent() {
         )}
       </div>
 
-      {view !== "admin" && <WhatsAppSupportWidget products={products} categories={categories} openProduct={openProduct} setView={setView} setCategoryFilter={setCategoryFilter} />}
+      {view !== "admin" && view !== "cart" && view !== "checkout" && <WhatsAppSupportWidget products={products} categories={categories} openProduct={openProduct} setView={setView} setCategoryFilter={setCategoryFilter} />}
       {view !== "admin" && <Footer setView={setView} setCategoryFilter={setCategoryFilter} showToast={showToast} seasonalTheme={seasonalTheme} />}
       {view !== "admin" && <MobileBottomNav view={view} setView={setView} cartCount={cartCount} wishlistCount={wishlistIds.length} setCategoryFilter={setCategoryFilter} seasonalTheme={seasonalTheme} />}
       {authOpen && <AuthModal onClose={() => { setAuthOpen(false); setAuthError(""); }} onLogin={handleLogin} onSignup={handleSignup} error={authError} />}
